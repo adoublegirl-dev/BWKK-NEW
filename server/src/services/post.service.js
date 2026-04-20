@@ -37,7 +37,7 @@ const getPosts = async ({ page = 1, pageSize = 20, sort = 'latest', city, latitu
         take: pageSize * 3, // 多取一些用于排序
         include: {
           user: {
-            select: { id: true, nickname: true, avatarUrl: true, posterCredit: true },
+            select: { id: true, nickname: true, avatarUrl: true, posterCredit: true, role: true },
           },
           _count: {
             select: { orders: true },
@@ -66,7 +66,7 @@ const getPosts = async ({ page = 1, pageSize = 20, sort = 'latest', city, latitu
       take: pageSize,
       include: {
         user: {
-          select: { id: true, nickname: true, avatarUrl: true, posterCredit: true },
+          select: { id: true, nickname: true, avatarUrl: true, posterCredit: true, role: true },
         },
         _count: {
           select: { orders: true },
@@ -149,6 +149,12 @@ const createPost = async (userId, postData) => {
     throw new ApiError(400, '悬赏积分必须是非负整数');
   }
 
+  // 积分奖励时，悬赏积分至少为1
+  const effectiveRewardType = postData.rewardType || 'points';
+  if (effectiveRewardType === 'points' && (!rewardAmount || rewardAmount < 1)) {
+    throw new ApiError(400, '积分奖励时悬赏积分至少为1');
+  }
+
   if (compensateRate < 0 || compensateRate > 10) {
     throw new ApiError(400, '补偿比例必须在0-10%之间');
   }
@@ -185,6 +191,9 @@ const createPost = async (userId, postData) => {
     throw new ApiError(403, '您的账户已被冻结，无法发布帖子');
   }
 
+  // 自动根据用户角色设置 postType
+  const postType = user.role === 'merchant' ? 'merchant' : 'normal';
+
   // 创建帖子
   const post = await prisma.post.create({
     data: {
@@ -198,6 +207,11 @@ const createPost = async (userId, postData) => {
       rewardAmount: rewardAmount || 0,
       compensateRate: compensateRate || 0,
       deadline: deadlineTime,
+      postType,
+      rewardType: postData.rewardType || 'points',
+      selectionMode: postData.selectionMode || 'manual',
+      selectionCount: postData.selectionCount || 1,
+      voucherBatchId: postData.voucherBatchId || null,
     },
   });
 

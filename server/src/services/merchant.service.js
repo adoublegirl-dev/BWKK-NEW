@@ -164,6 +164,11 @@ async function createMerchantPost(merchantId, data) {
     throw new ApiError(400, '无效的奖励类型');
   }
 
+  // 积分奖励时，悬赏积分至少为1
+  if ((rewardType || 'points') === 'points' && (!rewardAmount || rewardAmount < 1)) {
+    throw new ApiError(400, '积分奖励时悬赏积分至少为1');
+  }
+
   // 代金券奖励校验
   if (rewardType === 'voucher') {
     if (!voucherBatchId) throw new ApiError(400, '代金券奖励必须选择批次');

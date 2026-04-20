@@ -10,7 +10,7 @@
             class="post-item-wrapper"
             @click="goToDetail(post)"
           >
-            <PostCard :post="post" />
+            <PostCard :post="post" :current-user-id="currentUserId" />
             <van-badge
               v-if="post.unreadSubmissions > 0"
               :content="post.unreadSubmissions"
@@ -30,8 +30,11 @@ import { useRouter } from 'vue-router'
 import { showToast } from 'vant'
 import PostCard from '@/components/PostCard.vue'
 import { getMyPosts } from '@/api/user'
+import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
+const authStore = useAuthStore()
+const currentUserId = computed(() => authStore.userInfo?.id || '')
 const postList = ref([])
 const loading = ref(false)
 const finished = ref(false)

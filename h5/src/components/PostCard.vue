@@ -3,13 +3,15 @@
     <div class="post-header">
       <div class="post-title">
         <van-tag v-if="post.postType === 'merchant'" type="warning" size="medium" style="margin-right:6px;">商家</van-tag>
+        <van-tag v-else type="primary" size="medium" style="margin-right:6px;">个人</van-tag>
+        <van-tag v-if="currentUserId && post.user && post.user.id === currentUserId" plain type="success" size="medium" style="margin-right:6px;">自己</van-tag>
         {{ post.title || '帮我看看' }}
       </div>
       <van-tag :type="statusType" size="medium">{{ statusText }}</van-tag>
     </div>
-    
+
     <div class="post-content">{{ post.description }}</div>
-    
+
     <div class="post-footer">
       <div class="post-info">
         <span class="reward">
@@ -38,6 +40,10 @@ const props = defineProps({
   userLocation: {
     type: Object,
     default: null
+  },
+  currentUserId: {
+    type: String,
+    default: ''
   }
 })
 
@@ -75,7 +81,7 @@ const distance = computed(() => {
 
 // 计算两点距离（米）
 const calculateDistance = (lat1, lon1, lat2, lon2) => {
-  const R = 6371000 // 地球半径（米）
+  const R = 6371000
   const dLat = (lat2 - lat1) * Math.PI / 180
   const dLon = (lon2 - lon1) * Math.PI / 180
   const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
@@ -98,21 +104,17 @@ const formatTime = (time) => {
   const date = new Date(time)
   const now = new Date()
   const diff = now - date
-  
-  // 小于1小时
+
   if (diff < 3600000) {
     const minutes = Math.floor(diff / 60000)
     return minutes < 1 ? '刚刚' : `${minutes}分钟前`
   }
-  // 小于24小时
   if (diff < 86400000) {
     return `${Math.floor(diff / 3600000)}小时前`
   }
-  // 小于7天
   if (diff < 604800000) {
     return `${Math.floor(diff / 86400000)}天前`
   }
-  // 显示日期
   return `${date.getMonth() + 1}月${date.getDate()}日`
 }
 

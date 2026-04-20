@@ -46,6 +46,7 @@
             :key="post.id"
             :post="post"
             :user-location="currentLocation"
+            :current-user-id="currentUserId"
             @click="goToDetail(post)"
           />
         </div>
@@ -62,6 +63,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { showToast } from 'vant'
 import PostCard from '@/components/PostCard.vue'
 import { getPosts } from '@/api/post'
+import { useAuthStore } from '@/stores/auth'
 
 // 显式声明组件名，匹配 keep-alive :include="['Home']"
 defineOptions({ name: 'Home' })
@@ -78,6 +80,8 @@ const currentLocation = ref(null)
 const locationLoading = ref(false)
 const locationAttempted = ref(false)
 const page = ref(1)
+const authStore = useAuthStore()
+const currentUserId = computed(() => authStore.userInfo?.id || '')
 const currentSort = ref('latest')
 
 // 防止 van-list @load 和手动调用 loadPosts 并发导致帖子重复

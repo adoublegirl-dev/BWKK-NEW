@@ -48,7 +48,8 @@
           type="digit"
           :rules="[
             { required: true, message: '请输入悬赏积分' },
-            { validator: validateReward, message: '积分不足' }
+            { validator: validateReward, message: '积分不足' },
+            { validator: validateRewardAmount, message: '积分奖励至少1积分' }
           ]"
         >
           <template #right-icon>
@@ -223,6 +224,15 @@ const validateReward = (val) => {
 const validateRate = (val) => {
   const rate = parseInt(val) || 0
   return rate >= 0 && rate <= 10
+}
+
+// 验证积分奖励时最少1积分
+const validateRewardAmount = (val) => {
+  const rewardType = form.value.rewardType || 'points'
+  if (rewardType === 'points') {
+    return parseInt(val) >= 1
+  }
+  return true  // 代金券奖励时积分可以为0
 }
 
 // 选择截止时间
