@@ -485,6 +485,8 @@ function formatPostListItem(post) {
     deadline: post.deadline,
     status: isExpired ? 'expired' : post.status,
     createdAt: post.createdAt,
+    postType: post.postType,
+    rewardType: post.rewardType,
     user: post.user,
   };
 }
