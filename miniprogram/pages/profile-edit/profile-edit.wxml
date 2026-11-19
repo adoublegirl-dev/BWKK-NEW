@@ -1,0 +1,55 @@
+<view class="page-edit">
+  <!-- 头像 -->
+  <view class="avatar-card" bindtap="onChooseAvatar">
+    <view class="avatar-wrap">
+      <image class="avatar" src="{{avatarPreview}}" mode="aspectFill" />
+      <view wx:if="{{avatarUploading}}" class="avatar-mask"><text>上传中</text></view>
+    </view>
+    <view class="avatar-hint">
+      <text class="hint-text">更换头像</text>
+    </view>
+  </view>
+
+  <!-- 表单 -->
+  <view class="form-card">
+    <view class="form-row">
+      <text class="form-label">昵称</text>
+      <input
+        class="form-input"
+        value="{{nickname}}"
+        placeholder="请输入昵称"
+        placeholder-class="input-placeholder"
+        maxlength="{{maxNickname}}"
+        bindinput="onNicknameInput"
+      />
+      <text class="form-counter">{{nicknameLen}}/{{maxNickname}}</text>
+    </view>
+
+    <view class="form-row">
+      <text class="form-label">城市</text>
+      <input
+        class="form-input"
+        value="{{city}}"
+        placeholder="如：南京市"
+        placeholder-class="input-placeholder"
+        maxlength="{{maxCity}}"
+        bindinput="onCityInput"
+      />
+    </view>
+
+    <view class="form-row readonly">
+      <text class="form-label">邮箱</text>
+      <text class="form-text">{{email || '未绑定'}}</text>
+    </view>
+  </view>
+
+  <view class="tip">
+    <text>昵称里不能包含 &lt; &gt; " ' 等特殊符号，系统会自动过滤。</text>
+  </view>
+
+  <view class="submit-area">
+    <view class="save-btn {{saving ? 'disabled' : ''}}" bindtap="onSave">
+      <text>{{saving ? '保存中...' : '保存修改'}}</text>
+    </view>
+  </view>
+</view>

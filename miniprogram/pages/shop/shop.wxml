@@ -1,8 +1,115 @@
 <view class="page-shop">
-  <view class="coming-soon">
-    <text class="icon">🛒</text>
-    <text class="title">即将上线</text>
-    <text class="desc">积分兑换商城即将上线</text>
-    <text class="sub-desc">未来可使用积分兑换精美商品</text>
+  <!-- 搜索 + 视图切换 -->
+  <view class="shop-header">
+    <view class="search-box">
+      <text class="search-icon">🔍</text>
+      <input
+        class="search-input"
+        value="{{searchInput}}"
+        placeholder="搜索商品"
+        placeholder-class="search-placeholder"
+        confirm-type="search"
+        bindinput="onSearchInput"
+        bindconfirm="onSearchConfirm"
+      />
+      <text wx:if="{{searchInput}}" class="search-clear" catchtap="onClearSearch">✕</text>
+    </view>
+    <view class="view-toggle" bindtap="onToggleView">{{viewMode === 'grid' ? '☰' : '▦'}}</view>
   </view>
+
+  <!-- 分类 -->
+  <scroll-view
+    wx:if="{{categories.length}}"
+    class="category-bar"
+    scroll-x
+    enable-flex
+    show-scrollbar="{{false}}"
+  >
+    <view
+      class="category-item {{!currentCategory ? 'active' : ''}}"
+      data-id=""
+      bindtap="onCategoryChange"
+    >全部</view>
+    <view
+      wx:for="{{categories}}"
+      wx:key="id"
+      class="category-item {{currentCategory === item.id ? 'active' : ''}} {{item.level === 2 ? 'sub' : ''}}"
+      data-id="{{item.id}}"
+      bindtap="onCategoryChange"
+    >{{item.name}}</view>
+  </scroll-view>
+
+  <!-- 排序 -->
+  <view class="sort-bar">
+    <view
+      wx:for="{{sortOptions}}"
+      wx:key="value"
+      class="sort-item {{currentSort === item.value ? 'active' : ''}}"
+      data-sort="{{item.value}}"
+      bindtap="onSortChange"
+    >{{item.label}}</view>
+  </view>
+
+  <!-- 网格视图 -->
+  <view wx:if="{{viewMode === 'grid'}}" class="product-grid">
+    <view
+      wx:for="{{products}}"
+      wx:key="id"
+      class="product-card grid-card"
+      data-id="{{item.id}}"
+      bindtap="onGoDetail"
+    >
+      <view class="thumb thumb-grid">
+        <image wx:if="{{item.cover}}" class="thumb-img" src="{{item.cover}}" mode="aspectFill" lazy-load />
+        <text wx:else class="thumb-placeholder">🎁</text>
+        <view wx:if="{{item.soldOut}}" class="sold-out-mask"><text>已兑完</text></view>
+      </view>
+      <view class="grid-info">
+        <text class="product-name">{{item.name}}</text>
+        <view class="points-row">
+          <text class="points-value">{{item.pointsPrice}}</text>
+          <text class="points-unit">积分</text>
+        </view>
+        <text class="stock-text {{item.soldOut ? 'stock-out' : ''}}">{{item.stockText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 列表视图 -->
+  <view wx:else class="product-list">
+    <view
+      wx:for="{{products}}"
+      wx:key="id"
+      class="product-card list-card"
+      data-id="{{item.id}}"
+      bindtap="onGoDetail"
+    >
+      <view class="thumb thumb-list">
+        <image wx:if="{{item.cover}}" class="thumb-img" src="{{item.cover}}" mode="aspectFill" lazy-load />
+        <text wx:else class="thumb-placeholder">🎁</text>
+        <view wx:if="{{item.soldOut}}" class="sold-out-mask"><text>已兑完</text></view>
+      </view>
+      <view class="list-info">
+        <text class="product-name">{{item.name}}</text>
+        <text class="product-desc">{{item.description || '暂无描述'}}</text>
+        <view class="list-bottom">
+          <view class="points-row">
+            <text class="points-value">{{item.pointsPrice}}</text>
+            <text class="points-unit">积分</text>
+          </view>
+          <text class="stock-text {{item.soldOut ? 'stock-out' : ''}}">{{item.stockText}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="native-loading" wx:if="{{loading}}"><text>加载中...</text></view>
+  <view class="native-empty" wx:elif="{{initialized && products.length === 0}}">
+    <text class="native-empty-text">暂无商品</text>
+  </view>
+  <view class="list-end" wx:elif="{{products.length > 0 && !hasMore}}">
+    <text>没有更多了</text>
+  </view>
+
+  <view class="bottom-space"></view>
 </view>

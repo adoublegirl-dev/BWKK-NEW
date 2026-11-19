@@ -29,3 +29,20 @@ export const getPostBadges = () => {
 export const viewSubmissions = (postId) => {
   return request.post(`/posts/view-submissions/${postId}`)
 }
+
+export function getVoucherBatches(params) {
+  return request({
+    url: '/merchant/voucher-batches',
+    method: 'get',
+    params,
+  })
+}
+
+
+export function getVoucherBatchesAvailableQuantities(params) {
+  return request({
+    url: '/merchant/voucher-batches/available-quantities',
+    method: 'get',
+    params,
+  })
+}

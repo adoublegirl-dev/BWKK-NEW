@@ -59,7 +59,7 @@ const sendCode = async (email, type = 'login') => {
 
   // 生成验证码
   const code = generateCode();
-  const expiresAt = Date.now() + 3 * 60 * 1000; // 3分钟有效期
+  const expiresAt = Date.now() + 10 * 60 * 1000; // 10分钟有效期
 
   try {
     console.log('[EmailService] 开始发送邮件到:', email);
@@ -80,7 +80,7 @@ const sendCode = async (email, type = 'login') => {
             <span style="font-size: 32px; font-weight: bold; color: #667eea; letter-spacing: 8px;">${code}</span>
           </div>
           <p style="color: #999; font-size: 12px;">
-            验证码3分钟内有效，请勿泄露给他人。如非本人操作，请忽略此邮件。
+            验证码10分钟内有效，请勿泄露给他人。如非本人操作，请忽略此邮件。
           </p>
           <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;">
           <p style="color: #ccc; font-size: 12px; text-align: center;">
@@ -112,7 +112,7 @@ const sendCode = async (email, type = 'login') => {
     // 清理过期缓存（简单实现，生产环境建议用 LRU）
     setTimeout(() => {
       codeCache.delete(cacheKey);
-    }, 3 * 60 * 1000);
+    }, 10 * 60 * 1000);
 
     return {
       success: true,
@@ -138,10 +138,24 @@ const sendCode = async (email, type = 'login') => {
  * @returns {{success: boolean, message: string, attemptsLeft?: number, verifyToken?: string}}
  */
 const verifyCode = (email, code, type = 'login') => {
-  const cacheKey = `${email}:${type}`;
-  const data = codeCache.get(cacheKey);
+  // 先按指定 type 查找，找不到时自动尝试其他 type（兼容前端不传 type 的情况）
+  const ALL_TYPES = ['login', 'register', 'bind'];
+  const tryOrder = [type, ...ALL_TYPES.filter(t => t !== type)];
 
-  // 验证码不存在或已过期
+  let cacheKey = null;
+  let data = null;
+
+  for (const t of tryOrder) {
+    const k = `${email}:${t}`;
+    const d = codeCache.get(k);
+    if (d) {
+      cacheKey = k;
+      data = d;
+      break;
+    }
+  }
+
+  // 验证码不存在
   if (!data) {
     return {
       success: false,
@@ -171,21 +185,21 @@ const verifyCode = (email, code, type = 'login') => {
   if (data.code === code) {
     // 删除验证码（防止重复使用）
     codeCache.delete(cacheKey);
-    
+
     // 生成验证token（有效期5分钟，用于注册阶段）
     const verifyToken = generateVerifyToken();
     verifyTokenCache.set(verifyToken, {
       email,
-      type,
+      type: data.type || type,
       createdAt: Date.now(),
       expiresAt: Date.now() + 5 * 60 * 1000 // 5分钟有效期
     });
-    
+
     // 5分钟后清理token
     setTimeout(() => {
       verifyTokenCache.delete(verifyToken);
     }, 5 * 60 * 1000);
-    
+
     return {
       success: true,
       message: '验证成功',
@@ -196,7 +210,7 @@ const verifyCode = (email, code, type = 'login') => {
   // 验证码不匹配，增加尝试次数
   data.attempts += 1;
   const attemptsLeft = 3 - data.attempts;
-  
+
   if (attemptsLeft <= 0) {
     codeCache.delete(cacheKey);
   }

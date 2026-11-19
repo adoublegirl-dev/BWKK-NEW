@@ -3,7 +3,10 @@
  */
 const prisma = require('../config/database');
 const contentSecurity = require('./content-security.service');
+const voucherService = require('./voucher.service');
 const { ApiError } = require('../utils/response');
+const fs = require('fs');
+const path = require('path');
 
 // 每人同时最多接单数
 const MAX_ACTIVE_ORDERS = 3;
@@ -100,11 +103,31 @@ const submitTask = async (userId, orderId, { description, images }) => {
     }
   }
 
-  // 内容安全审核
+  // 内容安全审核 - 文本
   if (description) {
-    const moderation = await contentSecurity.moderateText(description);
+    const moderation = await contentSecurity.moderateText(description, { userId });
     if (!moderation.pass) {
       throw new ApiError(400, moderation.reason || '内容包含违规信息');
+    }
+  }
+
+  // 内容安全审核 - 图片
+  if (images) {
+    const imageList = JSON.parse(images);
+    for (const imgUrl of imageList) {
+      // 读取图片文件转 base64 审核（腾讯云无法下载我们服务器的图片）
+      let imgOptions = { userId };
+      try {
+        const imgFilePath = path.join(__dirname, '..', '..', 'uploads', 'avatars', imgUrl.split('/').pop());
+        const imgBuffer = await fs.promises.readFile(imgFilePath);
+        imgOptions.fileBase64 = imgBuffer.toString('base64');
+      } catch (readErr) {
+        console.warn('[ContentSecurity] 读取图片失败，使用URL方式:', readErr.message);
+      }
+      const imgModeration = await contentSecurity.moderateImage(imgUrl, imgOptions);
+      if (!imgModeration.pass) {
+        throw new ApiError(400, imgModeration.reason || '图片包含违规内容');
+      }
     }
   }
 
@@ -141,42 +164,52 @@ const confirmOrder = async (posterId, orderId) => {
   // 使用事务保证原子性
   await prisma.$transaction(async (tx) => {
     // 1. 积分结算：将悬赏积分转给接单人
-    if (post.rewardAmount > 0) {
+    if (post.rewardType === 'points' && post.rewardAmount > 0) {
       // 查找冻结交易记录
       const freezeTx = await tx.transaction.findFirst({
-        where: { userId: posterId, relatedOrderId: post.id, type: 'freeze' },
+        where: { userId: posterId, relatedPostId: post.id, type: 'freeze' },
       });
       if (!freezeTx) {
         throw new ApiError(500, '未找到冻结交易记录，无法结算');
       }
-      const amount = freezeTx.amount;
+      const frozenAmount = freezeTx.amount;
 
-      // 发单人：减少冻结积分和总积分
-      const fromUser = await tx.user.update({
+      // 计算补偿
+      const compensatePerPerson = post.compensateRate > 0
+        ? Math.ceil(post.rewardAmount * post.compensateRate / 100)
+        : 0;
+      const maxCompensate = post.maxCompensateCount || 0;
+
+      // 发单人：解冻全部冻结积分
+      await tx.user.update({
         where: { id: posterId },
-        data: {
-          frozenPoints: { decrement: amount },
-          totalPoints: { decrement: amount },
-        },
+        data: { frozenPoints: { decrement: frozenAmount } },
       });
 
-      // 接单人：增加总积分
+      // 接单人：增加悬赏积分
       const toUser = await tx.user.update({
         where: { id: order.userId },
-        data: { totalPoints: { increment: amount } },
+        data: { totalPoints: { increment: post.rewardAmount } },
+      });
+
+      // 发单人：扣除悬赏积分
+      await tx.user.update({
+        where: { id: posterId },
+        data: { totalPoints: { decrement: post.rewardAmount } },
       });
 
       // 记录发单人支出
+      const fromUserAfter = await tx.user.findUnique({ where: { id: posterId } });
       await tx.transaction.create({
         data: {
           userId: posterId,
           type: 'spend',
-          amount,
-          beforeBalance: fromUser.totalPoints + amount - fromUser.frozenPoints - amount,
-          afterBalance: fromUser.totalPoints - fromUser.frozenPoints,
+          amount: post.rewardAmount,
+          beforeBalance: fromUserAfter.totalPoints + post.rewardAmount - fromUserAfter.frozenPoints,
+          afterBalance: fromUserAfter.totalPoints - fromUserAfter.frozenPoints,
           paymentMode: 'points',
-          relatedOrderId: post.id,
-          description: `结算支付 ${amount} 积分`,
+          relatedPostId: post.id,
+          description: `结算支付 ${post.rewardAmount} 积分`,
         },
       });
 
@@ -185,100 +218,142 @@ const confirmOrder = async (posterId, orderId) => {
         data: {
           userId: order.userId,
           type: 'earn',
-          amount,
-          beforeBalance: toUser.totalPoints - amount,
+          amount: post.rewardAmount,
+          beforeBalance: toUser.totalPoints - post.rewardAmount,
           afterBalance: toUser.totalPoints,
           paymentMode: 'points',
-          relatedOrderId: post.id,
-          description: `完成任务获得 ${amount} 积分`,
+          relatedPostId: post.id,
+          description: `完成任务获得 ${post.rewardAmount} 积分`,
         },
       });
 
-      // 标记冻结交易为已结算
-      await tx.transaction.update({
-        where: { id: freezeTx.id },
-        data: { description: `已结算给接单人 ${amount} 积分` },
+      // 3. 驳回其他已提交的订单，并发放补偿
+      const otherOrders = await tx.order.findMany({
+        where: {
+          postId: post.id,
+          status: 'submitted',
+          id: { not: orderId },
+        },
       });
-    }
 
-    // 2. 标记选中订单（在事务内，积分结算成功后才更新状态）
-    await tx.order.update({
-      where: { id: orderId },
-      data: { status: 'selected', selectedAt: new Date() },
-    });
+      let totalCompensation = 0;
 
-    // 3. 驳回其他已提交的订单，并发放补偿
-    const otherOrders = await tx.order.findMany({
-      where: {
-        postId: post.id,
-        status: 'submitted',
-        id: { not: orderId },
-      },
-    });
+      if (otherOrders.length > 0 && compensatePerPerson > 0 && maxCompensate > 0) {
+        // 根据补偿模式选择获得补偿的用户
+        let compensatedOrders = [];
+        if (post.compensateMode === 'random') {
+          const shuffled = [...otherOrders].sort(() => Math.random() - 0.5);
+          compensatedOrders = shuffled.slice(0, maxCompensate);
+        } else {
+          // first_n: 按接单时间排序取前N名
+          const sorted = [...otherOrders].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+          compensatedOrders = sorted.slice(0, maxCompensate);
+        }
 
-    if (otherOrders.length > 0 && post.rewardAmount > 0 && post.compensateRate > 0) {
-      const compensationPerOrder = Math.floor(
-        post.rewardAmount * post.compensateRate / 100 / otherOrders.length
-      );
-
-      for (const otherOrder of otherOrders) {
-        await tx.order.update({
-          where: { id: otherOrder.id },
-          data: { status: 'rejected' },
-        });
-
-        if (compensationPerOrder > 0) {
-          // 发单人减少总积分
-          const fromUser = await tx.user.update({
-            where: { id: posterId },
-            data: { totalPoints: { decrement: compensationPerOrder } },
+        for (const compOrder of compensatedOrders) {
+          // 接单人增加补偿积分
+          const compToUser = await tx.user.update({
+            where: { id: compOrder.userId },
+            data: { totalPoints: { increment: compensatePerPerson } },
           });
+          totalCompensation += compensatePerPerson;
 
-          // 接单人增加总积分
-          const toUser = await tx.user.update({
-            where: { id: otherOrder.userId },
-            data: { totalPoints: { increment: compensationPerOrder } },
+          // 发单人扣除补偿积分
+          await tx.user.update({
+            where: { id: posterId },
+            data: { totalPoints: { decrement: compensatePerPerson } },
           });
 
           // 记录发单人补偿支出
+          const compFromUser = await tx.user.findUnique({ where: { id: posterId } });
           await tx.transaction.create({
             data: {
               userId: posterId,
               type: 'spend',
-              amount: compensationPerOrder,
-              beforeBalance: fromUser.totalPoints + compensationPerOrder,
-              afterBalance: fromUser.totalPoints,
+              amount: compensatePerPerson,
+              beforeBalance: compFromUser.totalPoints + compensatePerPerson - compFromUser.frozenPoints,
+              afterBalance: compFromUser.totalPoints - compFromUser.frozenPoints,
               paymentMode: 'points',
-              relatedOrderId: post.id,
-              description: `未选中补偿 ${compensationPerOrder} 积分`,
+              relatedPostId: post.id,
+              description: `未选中补偿 ${compensatePerPerson} 积分`,
             },
           });
 
           // 记录接单人补偿收入
           await tx.transaction.create({
             data: {
-              userId: otherOrder.userId,
+              userId: compOrder.userId,
               type: 'compensate',
-              amount: compensationPerOrder,
-              beforeBalance: toUser.totalPoints - compensationPerOrder,
-              afterBalance: toUser.totalPoints,
+              amount: compensatePerPerson,
+              beforeBalance: compToUser.totalPoints - compensatePerPerson,
+              afterBalance: compToUser.totalPoints,
               paymentMode: 'points',
-              relatedOrderId: post.id,
-              description: `未选中补偿 ${compensationPerOrder} 积分`,
+              relatedPostId: post.id,
+              description: `未选中补偿 ${compensatePerPerson} 积分`,
             },
           });
         }
       }
-    } else if (otherOrders.length > 0) {
-      // 无补偿，直接标记为rejected
-      await tx.order.updateMany({
+
+      // 标记其他订单为rejected
+      if (otherOrders.length > 0) {
+        await tx.order.updateMany({
+          where: {
+            postId: post.id,
+            status: 'submitted',
+            id: { not: orderId },
+          },
+          data: { status: 'rejected' },
+        });
+      }
+
+      // 退回未用的冻结积分（补偿预算中未发放的部分）
+      const compensateFrozen = compensatePerPerson * maxCompensate;
+      const refund = compensateFrozen - totalCompensation;
+      if (refund > 0) {
+        await tx.transaction.create({
+          data: {
+            userId: posterId,
+            type: 'unfreeze',
+            amount: refund,
+            beforeBalance: 0,
+            afterBalance: 0,
+            paymentMode: 'points',
+            relatedPostId: post.id,
+            description: `帖子结算退回未用补偿预算 ${refund} 积分`,
+          },
+        });
+      }
+    } else {
+      // 非积分奖励模式：标记其他订单为rejected
+      const otherOrders = await tx.order.findMany({
         where: {
           postId: post.id,
           status: 'submitted',
           id: { not: orderId },
         },
-        data: { status: 'rejected' },
       });
+      if (otherOrders.length > 0) {
+        await tx.order.updateMany({
+          where: {
+            postId: post.id,
+            status: 'submitted',
+            id: { not: orderId },
+          },
+          data: { status: 'rejected' },
+        });
+      }
+    }
+
+    // 2. 标记选中订单
+    await tx.order.update({
+      where: { id: orderId },
+      data: { status: 'selected', selectedAt: new Date() },
+    });
+
+    // 如果是代金券奖励，分配代金券给选中用户
+    if (post.rewardType === 'voucher' && post.voucherBatchId) {
+      await voucherService.distributeVoucherToUser(post.voucherBatchId, order.userId, tx);
     }
 
     // 4. 驳回仍在accepted状态的订单
@@ -328,20 +403,15 @@ const getMyOrders = async (userId, { page = 1, pageSize = 20, status } = {}) => 
   ]);
 
   // 计算每个订单的状态点颜色
-  // - selected + 未查看 → green
-  // - submitted(进行中) → blue
-  // - selected + 已查看 → gray
-  // - submitted + 已查看 → blue (不变)
-  // - rejected/expired → 无点
   const listWithDot = list.map(order => {
-    let dotColor = null; // null = 不显示点
+    let dotColor = null;
     if (order.status === 'submitted') {
-      dotColor = 'blue'; // 进行中始终蓝点
+      dotColor = 'blue';
     } else if (order.status === 'selected') {
       if (!order.lastViewedAt || order.lastViewedAt < order.selectedAt) {
-        dotColor = 'green'; // 已完成未查看 → 绿点
+        dotColor = 'green';
       } else {
-        dotColor = 'gray'; // 已完成已查看 → 灰点
+        dotColor = 'gray';
       }
     }
     return {
@@ -350,8 +420,11 @@ const getMyOrders = async (userId, { page = 1, pageSize = 20, status } = {}) => 
     };
   });
 
-  // 判断是否有红点（入口）：任何进行中的订单都显示红点
-  const hasRedDot = list.some(o => o.status === 'submitted');
+  const hasRedDot = list.some(o => 
+    o.status === 'accepted' || 
+    o.status === 'submitted' || 
+    (o.status === 'selected' && (!o.lastViewedAt || o.lastViewedAt < o.selectedAt))
+  );
 
   return { list: listWithDot, total, page, pageSize, hasRedDot };
 };
@@ -376,10 +449,6 @@ const viewOrder = async (userId, orderId) => {
  * 获取订单相关 badge 信息（红点/未读数）
  */
 const getOrderBadges = async (userId) => {
-  // 有以下任一状态时显示红点：
-  // 1. accepted - 进行中（刚接单，未提交）
-  // 2. submitted - 已提交（等待发单人确认）
-  // 3. selected 且未查看（新被选中，积分刚到账）
   const activeCount = await prisma.order.count({
     where: {
       userId,
@@ -418,7 +487,6 @@ const getSubmissions = async (posterId, postId) => {
     orderBy: { submittedAt: 'desc' },
   });
 
-  // 内容隔离：只返回摘要信息
   return orders.map(order => ({
     id: order.id,
     status: order.status,

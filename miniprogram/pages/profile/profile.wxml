@@ -1,7 +1,11 @@
 <view class="page-profile">
-  <view class="profile-header">
-    <image class="profile-avatar" src="{{userInfo.avatarUrl || '/assets/default-avatar.png'}}" mode="aspectFill" />
-    <text class="profile-name text-bold">{{userInfo.nickname || '点击登录'}}</text>
+  <view class="profile-header" bindtap="onGoEdit">
+    <image class="profile-avatar" src="{{avatarSrc}}" mode="aspectFill" />
+    <view class="profile-meta">
+      <text class="profile-name text-bold">{{userInfo.nickname || '点击登录'}}</text>
+      <text wx:if="{{userInfo.city}}" class="profile-city">{{userInfo.city}}</text>
+      <text class="profile-edit-hint">点击编辑资料</text>
+    </view>
   </view>
 
   <view class="card points-card">
@@ -37,8 +41,12 @@
   </view>
 
   <view class="native-cell-group">
+    <view class="native-cell" bindtap="onGoEdit"><text class="cell-title">编辑资料</text><text class="cell-arrow">></text></view>
+    <view class="native-cell" wx:if="{{userInfo.role === 'merchant'}}" bindtap="onGoMerchant"><text class="cell-title">商家中心</text><text class="cell-arrow">></text></view>
     <view class="native-cell" bindtap="onGoMyPosts"><text class="cell-title">我的帖子</text><text class="cell-arrow">></text></view>
     <view class="native-cell" bindtap="onGoMyOrders"><text class="cell-title">我的接单</text><text class="cell-arrow">></text></view>
+    <view class="native-cell" bindtap="onGoMyExchanges"><text class="cell-title">我的兑换</text><text class="cell-arrow">></text></view>
+    <view class="native-cell" bindtap="onGoMyVouchers"><text class="cell-title">我的代金券</text><text class="cell-arrow">></text></view>
     <view class="native-cell" bindtap="onGoPoints"><text class="cell-title">积分明细</text><text class="cell-arrow">></text></view>
     <view class="native-cell" bindtap="onGoCredit"><text class="cell-title">信用记录</text><text class="cell-arrow">></text></view>
   </view>

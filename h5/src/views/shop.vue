@@ -4,8 +4,11 @@
 
     <!-- 搜索 + 视图切换 -->
     <div class="shop-header">
-      <van-search v-model="searchKeyword" placeholder="搜索商品" shape="round" @search="onSearch" />
-      <van-icon :name="viewMode === 'grid' ? 'bars' : 'grid-o'" class="view-toggle" @click="toggleView" />
+      <div class="search-wrapper">
+        <van-field v-model="searchKeyword" placeholder="搜索商品" class="search-input" @keyup.enter="onSearch" />
+        <div class="search-btn" @click="onSearch">搜索</div>
+      </div>
+      <van-icon :name="viewMode === 'grid' ? 'bars' : 'apps-o'" class="view-toggle" @click="toggleView" />
     </div>
 
     <!-- 分类导航 -->
@@ -175,6 +178,11 @@ function onLoad() {
   loadProducts()
 }
 
+function onSearchCancel() {
+  searchKeyword.value = ''
+  onSearch()
+}
+
 function onSearch() {
   page.value = 1
   products.value = []
@@ -210,7 +218,6 @@ onMounted(() => {
 <style scoped>
 .shop-page { min-height: 100vh; background: #f5f5f5; }
 .shop-header { display: flex; align-items: center; background: white; padding-right: 12px; }
-.shop-header :deep(.van-search) { flex: 1; padding: 0; }
 .view-toggle { font-size: 22px; color: #666; padding: 8px; }
 
 .category-bar { background: white; border-bottom: 1px solid #f0f0f0; }
@@ -240,4 +247,28 @@ onMounted(() => {
 .product-info-list .product-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
 .product-info-list .product-points { font-size: 14px; color: #ff6034; font-weight: 600; display: flex; align-items: center; gap: 2px; }
 .product-info-list .product-stock { font-size: 11px; color: #999; }
+
+
+.search-wrapper {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  background: #f7f8fa;
+  border-radius: 999px;
+  padding: 0 12px;
+}
+.search-input {
+  flex: 1;
+  background: transparent;
+  padding: 8px 0;
+  border: none;
+}
+.search-btn {
+  color: #1989fa;
+  font-size: 14px;
+  white-space: nowrap;
+  padding: 0 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
 </style>

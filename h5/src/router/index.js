@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import RotationDetail from '@/views/RotationDetail.vue'
 
 const routes = [
   {
@@ -37,6 +38,12 @@ const routes = [
     name: 'MyOrders',
     component: () => import('@/views/my-orders.vue'),
     meta: { title: '我的接单', auth: true }
+  },
+  {
+    path: '/my/vouchers',
+    name: 'MyVouchers',
+    component: () => import('@/views/my-vouchers.vue'),
+    meta: { title: '我的代金券', auth: true }
   },
   {
     path: '/profile',
@@ -97,7 +104,8 @@ const routes = [
     name: 'Login',
     component: () => import('@/views/login.vue'),
     meta: { title: '登录' }
-  }
+  },
+  { path: '/rotation-detail', name: 'RotationDetail', component: RotationDetail },
 ]
 
 const router = createRouter({

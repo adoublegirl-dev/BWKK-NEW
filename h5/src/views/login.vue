@@ -149,9 +149,9 @@
               v-model="regPassword"
               name="password"
               label="密码"
-              placeholder="设置密码（至少6位）"
+              placeholder="8位以上,字母+数字组合"
               type="password"
-              :rules="[{ required: true, message: '请设置密码' }, { validator: validatePassword, message: '密码至少6位' }]"
+              :rules="[{ required: true, message: '请设置密码' }, { validator: validatePassword, message: '密码8位以上字母+数字' }]"
             />
             <div class="submit-btn">
               <van-button
@@ -260,7 +260,10 @@ const validateEmail = (val) => {
 
 // 验证密码格式
 const validatePassword = (val) => {
-  return val && val.length >= 6
+  if (!val || val.length < 8) return false
+  const hasLetter = /[a-zA-Z]/.test(val)
+  const hasNumber = /\d/.test(val)
+  return hasLetter && hasNumber
 }
 
 // 切换登录模式
@@ -327,7 +330,7 @@ const sendCode = async (type = 'login') => {
   isSending.value = true
 
   try {
-    const res = await sendEmailCode({ email, type: 'login' })
+    const res = await sendEmailCode({ email, type: type === 'register' ? 'register' : 'login' })
     showSuccessToast('验证码已发送，请查收邮件')
 
     // 测试环境显示验证码

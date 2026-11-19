@@ -31,3 +31,11 @@ export { default as payment } from './payment';
 // 积分商城相关
 export * from './shop';
 export { default as shop } from './shop';
+
+// 轮播广告相关
+export * from './rotation';
+export { default as rotation } from './rotation';
+
+// 加急帖子相关
+export * from './urgent';
+export { default as urgent } from './urgent';

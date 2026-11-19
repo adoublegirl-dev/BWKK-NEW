@@ -21,6 +21,10 @@ export const getVoucherBatches = (params) => request.get('/voucher-batches', { p
 export const getVoucherBatchDetail = (id) => request.get(`/voucher-batches/${id}`)
 
 // 获取批次下代金券实例列表
+
+// 获取代金券批次可用数量
+export const getVoucherBatchesAvailableQuantities = (params) => request.get('/voucher-batches/available-quantities', { params })
+
 export const getVoucherBatchCodes = (id, params) => request.get(`/voucher-batches/${id}/codes`, { params })
 
 // ========== 核销管理 ==========
@@ -44,3 +48,10 @@ export const getMerchantPostDetail = (id) => request.get(`/posts/${id}`)
 
 // 发布帖子
 export const createMerchantPost = (data) => request.post('/posts', data)
+
+// 帖子统计（浏览量等）
+export function getPostStats() {
+  return request.get('/posts/stats')
+}
+
+

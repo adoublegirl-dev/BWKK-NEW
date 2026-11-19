@@ -60,10 +60,10 @@ async function handleMerchantAutoSelection() {
       try {
         const result = await merchantService.autoSelectMerchantPost(post.id);
         if (result) {
-          console.log(`[Cron] 商家帖子 ${post.id} 自动选中完成，选中 ${result.selectedCount} 人`);
+          console.log('[Cron] 商家帖子 ' + post.id + ' 自动选中完成，选中 ' + result.selectedCount + ' 人');
         }
       } catch (err) {
-        console.error(`[Cron] 商家帖子 ${post.id} 自动选中失败:`, err.message);
+        console.error('[Cron] 商家帖子 ' + post.id + ' 自动选中失败:', err.message);
       }
     }
   } catch (err) {
@@ -90,7 +90,7 @@ async function handleVoucherExpiry() {
     });
 
     if (result.count > 0) {
-      console.log(`[Cron] 已标记 ${result.count} 张代金券为过期`);
+      console.log('[Cron] 已标记 ' + result.count + ' 张代金券为过期');
     }
 
     // 同步更新兑换记录状态
@@ -123,11 +123,43 @@ async function handleVoucherExpiry() {
         },
         data: { status: 'expired' },
       });
-      console.log(`[Cron] 已标记 ${expiredBatches.length} 个代金券批次为过期`);
+      console.log('[Cron] 已标记 ' + expiredBatches.length + ' 个代金券批次为过期');
     }
   } catch (err) {
     console.error('[Cron] 代金券过期检查失败:', err.message);
   }
 }
 
+
+// 轮播广告过期检查 + pending 超时退回（每30分钟）
+const rotationService = require('../services/rotation.service');
+setInterval(async () => {
+  try {
+    const expiredCount = await rotationService.expireExpiredAds();
+    const postExpiredCount = await rotationService.expireAdsByPostExpiry();
+    if (expiredCount > 0) console.log('[Cron] ' + expiredCount + ' 条轮播广告已过期');
+  } catch (err) {
+    console.error('[Cron] 轮播过期检查失败:', err.message);
+  }
+  try {
+    const pendingCount = await rotationService.autoExpirePending();
+    if (pendingCount > 0) console.log('[Cron] ' + pendingCount + ' 条轮播广告超时未审核，已自动退回');
+  } catch (err) {
+    console.error('[Cron] 轮播pending超时处理失败:', err.message);
+  }
+}, 30 * 60 * 1000);
+
+// 加急帖过期检查（每10分钟）
+const urgentService = require('../services/urgent.service');
+setInterval(async () => {
+  try {
+    const count = await urgentService.expireExpiredUrgentPosts();
+    if (count > 0) console.log('[Cron] ' + count + ' 条加急帖已过期');
+  } catch (err) {
+    console.error('[Cron] 加急过期检查失败:', err.message);
+  }
+}, 10 * 60 * 1000);
+
+
 module.exports = { startJobs };
+

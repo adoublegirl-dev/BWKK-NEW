@@ -8,6 +8,7 @@ const jwt = require('jsonwebtoken');
 const config = require('../config');
 const { ApiError } = require('../utils/response');
 const voucherService = require('./voucher.service');
+const contentSecurity = require('./content-security.service');
 
 // ========== 商家认证 ==========
 
@@ -81,6 +82,15 @@ async function getMerchantProfile(merchantId) {
  */
 async function updateMerchantProfile(merchantId, data) {
   const updateData = {};
+  // 内容安全审核
+  const textToCheck = [data.merchantName, data.merchantDesc, data.merchantContact].filter(Boolean).join(' ');
+  if (textToCheck.length > 0) {
+    const moderation = await contentSecurity.moderateText(textToCheck, { userId: merchantId });
+    if (!moderation.pass) {
+      throw new ApiError(400, moderation.reason || '内容包含违规信息');
+    }
+  }
+
   if (data.merchantName !== undefined) updateData.merchantName = data.merchantName;
   if (data.merchantDesc !== undefined) updateData.merchantDesc = data.merchantDesc;
   if (data.merchantContact !== undefined) updateData.merchantContact = data.merchantContact;
@@ -151,7 +161,7 @@ async function getMerchantPostDetail(merchantId, postId) {
  * 商家创建帖子
  */
 async function createMerchantPost(merchantId, data) {
-  const { title, description, rewardAmount, deadline, selectionMode, selectionCount, rewardType, voucherBatchId, locationName, address, latitude, longitude, compensateRate } = data;
+  const { title, description, rewardAmount, deadline, selectionMode, selectionCount, rewardType, voucherBatchId, locationName, address, latitude, longitude, compensateRate, maxCompensateCount, compensateMode } = data;
 
   if (!description) throw new ApiError(400, '帖子描述不能为空');
   if (!deadline) throw new ApiError(400, '截止时间不能为空');
@@ -162,6 +172,26 @@ async function createMerchantPost(merchantId, data) {
   }
   if (rewardType && !['points', 'voucher'].includes(rewardType)) {
     throw new ApiError(400, '无效的奖励类型');
+  }
+
+  // 代金券模式不支持补偿
+  const effectiveRewardType = rewardType || 'points';
+  const effectiveCompensateRate = compensateRate || 0;
+  const effectiveMaxCompensate = maxCompensateCount || 0;
+  const effectiveCompensateMode = compensateMode || 'first_n';
+
+  if (effectiveRewardType === 'voucher') {
+    if (effectiveCompensateRate > 0 || effectiveMaxCompensate > 0) {
+      throw new ApiError(400, '代金券模式不支持积分补偿');
+    }
+  } else {
+    // 积分模式的补偿验证
+    if (effectiveCompensateRate > 0 && effectiveMaxCompensate <= 0) {
+      throw new ApiError(400, '设置了补偿比例时，最大补偿人数必须大于0');
+    }
+    if (effectiveMaxCompensate > 0 && effectiveCompensateRate <= 0) {
+      throw new ApiError(400, '设置了补偿人数时，补偿比例必须大于0');
+    }
   }
 
   // 积分奖励时，悬赏积分至少为1
@@ -175,8 +205,18 @@ async function createMerchantPost(merchantId, data) {
     const batch = await prisma.voucherBatch.findUnique({ where: { id: voucherBatchId } });
     if (!batch) throw new ApiError(404, '代金券批次不存在');
     if (batch.merchantId !== merchantId) throw new ApiError(403, '只能使用自己的代金券批次');
-    if (batch.remainingQty < (selectionCount || 1)) {
-      throw new ApiError(400, '代金券剩余数量不足');
+    const availableQty = await voucherService.getAvailableQty(voucherBatchId);
+    if (availableQty < (selectionCount || 1)) {
+      throw new ApiError(400, '代金券可用数量不足');
+    }
+  }
+
+  // 内容安全审核
+  const textToCheck = [title, description, locationName, address].filter(Boolean).join(' ');
+  if (textToCheck.length > 0) {
+    const moderation = await contentSecurity.moderateText(textToCheck, { userId: merchantId });
+    if (!moderation.pass) {
+      throw new ApiError(400, moderation.reason || '内容包含违规信息');
     }
   }
 
@@ -186,6 +226,8 @@ async function createMerchantPost(merchantId, data) {
     description,
     rewardAmount: rewardAmount || 0,
     compensateRate: compensateRate || 0,
+    maxCompensateCount: (effectiveRewardType === 'voucher') ? 0 : (maxCompensateCount || 0),
+    compensateMode: (effectiveRewardType === 'voucher') ? 'first_n' : (compensateMode || 'first_n'),
     deadline: new Date(deadline),
     postType: 'merchant',
     selectionMode: selectionMode || 'manual',
@@ -200,41 +242,47 @@ async function createMerchantPost(merchantId, data) {
   if (latitude) postData.latitude = parseFloat(latitude);
   if (longitude) postData.longitude = parseFloat(longitude);
 
-  // 积分冻结
-  if (rewardType === 'points' && rewardAmount > 0) {
+  // 计算冻结积分 = 悬赏积分 + 补偿积分/人 × 最大补偿人数
+  let totalFreeze = 0;
+  if (effectiveRewardType === 'points') {
+    const compensatePerPerson = effectiveCompensateRate > 0
+      ? Math.ceil(rewardAmount * effectiveCompensateRate / 100)
+      : 0;
+    totalFreeze = (rewardAmount || 0) + compensatePerPerson * effectiveMaxCompensate;
+
     const user = await prisma.user.findUnique({ where: { id: merchantId } });
     const availablePoints = user.totalPoints - user.frozenPoints;
-    if (availablePoints < rewardAmount) {
-      throw new ApiError(400, '积分不足，无法发布');
+    if (availablePoints < totalFreeze) {
+      throw new ApiError(400, `可用积分不足，需要冻结 ${totalFreeze} 积分（悬赏${rewardAmount}+补偿预算${totalFreeze - rewardAmount}）`);
     }
   }
 
   const post = await prisma.$transaction(async (tx) => {
     const created = await tx.post.create({ data: postData });
 
-    // 冻结积分
-    if (postData.rewardType === 'points' && postData.rewardAmount > 0) {
+    // 冻结积分（悬赏 + 补偿预算）
+    if (postData.rewardType === 'points' && totalFreeze > 0) {
       const user = await tx.user.findUnique({ where: { id: merchantId } });
       const avail = user.totalPoints - user.frozenPoints;
-      if (avail < postData.rewardAmount) {
+      if (avail < totalFreeze) {
         throw new ApiError(400, '积分不足');
       }
 
       await tx.user.update({
         where: { id: merchantId },
-        data: { frozenPoints: { increment: postData.rewardAmount } },
+        data: { frozenPoints: { increment: totalFreeze } },
       });
 
       await tx.transaction.create({
         data: {
           userId: merchantId,
           type: 'freeze',
-          amount: postData.rewardAmount,
+          amount: totalFreeze,
           beforeBalance: avail,
-          afterBalance: avail - postData.rewardAmount,
+          afterBalance: avail - totalFreeze,
           paymentMode: 'points',
           relatedPostId: created.id,
-          description: `商家发单冻结 ${postData.rewardAmount} 积分`,
+          description: `商家发单冻结 ${totalFreeze} 积分（悬赏${postData.rewardAmount}+补偿预算${totalFreeze - postData.rewardAmount}）`,
         },
       });
     }
@@ -268,11 +316,9 @@ async function autoSelectMerchantPost(postId) {
   let selectedOrders = [];
 
   if (post.selectionMode === 'random') {
-    // 随机选中
     const shuffled = [...submittedOrders].sort(() => Math.random() - 0.5);
     selectedOrders = shuffled.slice(0, selectionCount);
   } else if (post.selectionMode === 'first_n') {
-    // 按接单时间排序取前N个
     const sorted = [...submittedOrders].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
     selectedOrders = sorted.slice(0, selectionCount);
   }
@@ -320,28 +366,102 @@ async function autoSelectMerchantPost(postId) {
       selectedUsers.push(order.userId);
     }
 
-    // 驳回其他订单
-    const otherOrderIds = submittedOrders
-      .filter((o) => !selectedOrders.find((s) => s.id === o.id))
-      .map((o) => o.id);
+    // 未选中的订单
+    const otherOrders = submittedOrders.filter((o) => !selectedOrders.find((s) => s.id === o.id));
 
-    if (otherOrderIds.length > 0) {
-      await tx.order.updateMany({
-        where: { id: { in: otherOrderIds } },
-        data: { status: 'rejected' },
-      });
-    }
-
-    // 发单人解冻/结算积分
+    // 发单人解冻/结算积分 + 补偿发放
     if (post.rewardType === 'points' && post.rewardAmount > 0) {
       const actualReward = Math.floor(post.rewardAmount / selectedOrders.length) * selectedOrders.length;
+
+      // 计算补偿
+      let totalCompensation = 0;
+      const compensatePerPerson = post.compensateRate > 0
+        ? Math.ceil(post.rewardAmount * post.compensateRate / 100)
+        : 0;
+      const maxCompensate = post.maxCompensateCount || 0;
+
+      if (compensatePerPerson > 0 && maxCompensate > 0 && otherOrders.length > 0) {
+        // 根据补偿模式选择获得补偿的用户
+        let compensatedOrders = [];
+        if (post.compensateMode === 'random') {
+          const shuffled = [...otherOrders].sort(() => Math.random() - 0.5);
+          compensatedOrders = shuffled.slice(0, maxCompensate);
+        } else {
+          // first_n: 按接单时间排序取前N名
+          const sorted = [...otherOrders].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+          compensatedOrders = sorted.slice(0, maxCompensate);
+        }
+
+        // 发放补偿
+        for (const compOrder of compensatedOrders) {
+          const toUser = await tx.user.update({
+            where: { id: compOrder.userId },
+            data: { totalPoints: { increment: compensatePerPerson } },
+          });
+          totalCompensation += compensatePerPerson;
+
+          await tx.transaction.create({
+            data: {
+              userId: compOrder.userId,
+              type: 'compensate',
+              amount: compensatePerPerson,
+              beforeBalance: toUser.totalPoints - compensatePerPerson,
+              afterBalance: toUser.totalPoints,
+              paymentMode: 'points',
+              relatedPostId: post.id,
+              description: `商家帖子未选中补偿 ${compensatePerPerson} 积分`,
+            },
+          });
+        }
+      }
+
+      // 标记其他订单为rejected
+      const otherOrderIds = otherOrders.map((o) => o.id);
+      if (otherOrderIds.length > 0) {
+        await tx.order.updateMany({
+          where: { id: { in: otherOrderIds } },
+          data: { status: 'rejected' },
+        });
+      }
+
+      // 计算实际总扣除 = 选中者奖励 + 补偿总额
+      const totalDeduct = actualReward + totalCompensation;
+      // 冻结积分 = rewardAmount + compensatePerPerson * maxCompensate
+      const totalFrozen = post.rewardAmount + (compensatePerPerson * maxCompensate);
+      // 未用完的冻结积分退回
+      const refund = totalFrozen - totalDeduct;
+
       await tx.user.update({
         where: { id: post.userId },
         data: {
-          frozenPoints: { decrement: post.rewardAmount },
-          totalPoints: { decrement: actualReward },
+          frozenPoints: { decrement: totalFrozen },
+          totalPoints: { decrement: totalDeduct },
         },
       });
+
+      if (refund > 0) {
+        await tx.transaction.create({
+          data: {
+            userId: post.userId,
+            type: 'unfreeze',
+            amount: refund,
+            beforeBalance: 0,
+            afterBalance: 0,
+            paymentMode: 'points',
+            relatedPostId: post.id,
+            description: `帖子结算退回未用补偿预算 ${refund} 积分`,
+          },
+        });
+      }
+    } else {
+      // 代金券模式或无积分奖励：标记其他订单为rejected
+      const otherOrderIds = otherOrders.map((o) => o.id);
+      if (otherOrderIds.length > 0) {
+        await tx.order.updateMany({
+          where: { id: { in: otherOrderIds } },
+          data: { status: 'rejected' },
+        });
+      }
     }
 
     // 标记帖子完成
@@ -438,6 +558,69 @@ async function adjustAllUsersPoints(adminId, amount, reason) {
   return result;
 }
 
+
+
+/**
+ * 获取商家帖子统计（含去重浏览量）
+ */
+async function getMerchantPostStats(merchantId) {
+  // 帖子总数
+  const totalPosts = await prisma.post.count({
+    where: { userId: merchantId, postType: 'merchant' },
+  });
+
+  // 各状态帖子数
+  const activePosts = await prisma.post.count({
+    where: { userId: merchantId, postType: 'merchant', status: 'active' },
+  });
+  const completedPosts = await prisma.post.count({
+    where: { userId: merchantId, postType: 'merchant', status: 'completed' },
+  });
+  const expiredPosts = await prisma.post.count({
+    where: { userId: merchantId, postType: 'merchant', status: 'expired' },
+  });
+
+  // 每个帖子的去重浏览量（从 PostView 表统计）
+  const posts = await prisma.post.findMany({
+    where: { userId: merchantId, postType: 'merchant' },
+    select: {
+      id: true,
+      title: true,
+      status: true,
+      viewCount: true,
+      createdAt: true,
+      _count: {
+        select: { orders: true, postViews: true },
+      },
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  const postStats = posts.map(p => ({
+    id: p.id,
+    title: p.title,
+    status: p.status,
+    viewCount: p.viewCount,           // 总浏览量（含重复点击）
+    uniqueViewCount: p._count.postViews, // 去重浏览量（独立用户数）
+    orderCount: p._count.orders,
+    createdAt: p.createdAt,
+  }));
+
+  // 总浏览量汇总
+  const totalViews = postStats.reduce((sum, p) => sum + p.viewCount, 0);
+  const totalUniqueViews = postStats.reduce((sum, p) => sum + p.uniqueViewCount, 0);
+
+  return {
+    totalPosts,
+    activePosts,
+    completedPosts,
+    expiredPosts,
+    totalViews,
+    totalUniqueViews,
+    posts: postStats,
+  };
+}
+
 module.exports = {
   merchantLogin,
   getMerchantProfile,
@@ -448,5 +631,7 @@ module.exports = {
   autoSelectMerchantPost,
   createPointsAdjustmentLog,
   getPointsAdjustmentLogs,
+  getMerchantPostStats,
   adjustAllUsersPoints,
 };
+

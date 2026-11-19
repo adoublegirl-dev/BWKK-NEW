@@ -9,9 +9,9 @@ const { validateRequired, validatePoints, validateCoordinates } = require('../ut
 
 /**
  * 获取帖子列表
- * @param {{ page?: number, pageSize?: number, sort?: string, city?: string, userId?: string }} params
+ * @param {{ page?: number, pageSize?: number, sort?: string, city?: string, keyword?: string, userId?: string }} params
  */
-const getPosts = async ({ page = 1, pageSize = 20, sort = 'latest', city, latitude, longitude, postType }) => {
+const getPosts = async ({ page = 1, pageSize = 20, sort = 'latest', city, keyword, latitude, longitude, postType }) => {
   const where = { status: 'active' };
 
   // 按城市筛选（使用 locationName 模糊匹配）
@@ -22,6 +22,16 @@ const getPosts = async ({ page = 1, pageSize = 20, sort = 'latest', city, latitu
   // 按帖子类型筛选（normal/merchant/all）
   if (postType && postType !== 'all') {
     where.postType = postType;
+  }
+
+  // 关键词搜索：标题 / 描述 / 地点 任一命中
+  const kw = typeof keyword === 'string' ? keyword.trim() : '';
+  if (kw) {
+    where.OR = [
+      { title: { contains: kw } },
+      { description: { contains: kw } },
+      { locationName: { contains: kw } },
+    ];
   }
 
   // 排序
@@ -106,6 +116,26 @@ const getPostDetail = async (postId, currentUserId = null) => {
   });
 
   if (!post) throw new ApiError(404, '帖子不存在');
+
+
+  // 浏览量计数：自己看自己的帖子不增加浏览量
+  if (!currentUserId || currentUserId !== post.userId) {
+    try {
+      await prisma.post.update({
+        where: { id: postId },
+        data: { viewCount: { increment: 1 } },
+      });
+      if (currentUserId) {
+        await prisma.postView.upsert({
+          where: { postId_userId: { postId, userId: currentUserId } },
+          create: { postId, userId: currentUserId },
+          update: {},
+        });
+      }
+    } catch (viewErr) {
+      console.error('[PostView] 记录浏览失败:', viewErr.message);
+    }
+  }
 
   const result = {
     ...post,
@@ -487,6 +517,7 @@ function formatPostListItem(post) {
     createdAt: post.createdAt,
     postType: post.postType,
     rewardType: post.rewardType,
+    viewCount: post.viewCount || 0,
     user: post.user,
   };
 }

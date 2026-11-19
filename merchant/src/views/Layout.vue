@@ -30,6 +30,10 @@
           <el-icon><Document /></el-icon>
           <template #title>帖子管理</template>
         </el-menu-item>
+        <el-menu-item index="/rotation/list">
+          <el-icon><Pictures /></el-icon>
+          <template #title>轮播广告</template>
+        </el-menu-item>
         <el-menu-item index="/profile">
           <el-icon><User /></el-icon>
           <template #title>商家信息</template>

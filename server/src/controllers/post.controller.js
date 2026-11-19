@@ -10,15 +10,16 @@ const { ApiError, success, successWithPagination } = require('../utils/response'
  */
 const getPosts = async (req, res, next) => {
   try {
-    const { page, pageSize, sort, city, latitude, longitude, postType } = req.query;
+    const { page, pageSize, sort, city, latitude, longitude, postType, keyword } = req.query;
     const result = await postService.getPosts({
-      page: parseInt(page) || 1,
-      pageSize: parseInt(pageSize) || 20,
+      page: Math.max(1, parseInt(page) || 1),
+      pageSize: Math.min(100, Math.max(1, parseInt(pageSize) || 20)),
       sort: sort || 'latest',
       city,
       latitude: latitude ? parseFloat(latitude) : null,
       longitude: longitude ? parseFloat(longitude) : null,
       postType: postType || 'all',
+      keyword,
     });
     successWithPagination(res, result.list, {
       total: result.total,
@@ -90,8 +91,8 @@ const getMyPosts = async (req, res, next) => {
   try {
     const { page, pageSize, status } = req.query;
     const result = await postService.getMyPosts(req.user.id, {
-      page: parseInt(page) || 1,
-      pageSize: parseInt(pageSize) || 20,
+      page: Math.max(1, parseInt(page) || 1),
+      pageSize: Math.min(100, Math.max(1, parseInt(pageSize) || 20)),
       status,
     });
     successWithPagination(res, result.list, {

@@ -901,6 +901,94 @@ async function getMerchants({ page = 1, pageSize = 20 }) {
   return { list, total };
 }
 
+
+/**
+ * 积分充值：管理员为用户充值积分（记录收款信息）
+ */
+async function rechargeUserPoints(adminId, targetUserId, points, paymentAmount, paymentMethod, paymentRef, remark) {
+  const user = await prisma.user.findUnique({ where: { id: targetUserId } });
+  if (!user) throw new Error('用户不存在');
+
+  const beforeBalance = user.totalPoints;
+  const afterBalance = beforeBalance + points;
+
+  const reasonObj = {
+    type: 'recharge',
+    paymentAmount: paymentAmount || 0,
+    paymentMethod: paymentMethod || 'other',
+    paymentRef: paymentRef || '',
+    remark: remark || '管理员充值',
+  };
+
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: targetUserId },
+      data: { totalPoints: afterBalance },
+    }),
+    prisma.pointsAdjustmentLog.create({
+      data: {
+        adminId,
+        targetUserId,
+        targetType: 'single',
+        amount: points,
+        reason: JSON.stringify(reasonObj),
+        beforeBalance,
+        afterBalance,
+      },
+    }),
+  ]);
+
+  return { userId: targetUserId, points, beforeBalance, afterBalance };
+}
+
+async function getRechargeLogs(params) {
+  const { page = 1, pageSize = 20, userId } = params || {};
+  const where = {};
+  if (userId) where.targetUserId = userId;
+
+  const [allItems, totalCount] = await Promise.all([
+    prisma.pointsAdjustmentLog.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+      include: {
+        admin: { select: { id: true, username: true } },
+      },
+    }),
+    prisma.pointsAdjustmentLog.count({ where }),
+  ]);
+
+  // Filter: only recharge type (reason is JSON starting with {"type":"recharge")
+  const rechargeItems = allItems.filter(item => {
+    try { return JSON.parse(item.reason).type === 'recharge'; }
+    catch { return false; }
+  });
+
+  // Parse payment info from reason JSON
+  const list = rechargeItems.map(item => {
+    let info = {};
+    try { info = JSON.parse(item.reason); } catch {}
+    return {
+      id: item.id,
+      adminId: item.adminId,
+      targetUserId: item.targetUserId,
+      amount: item.amount,
+      reason: info.remark || item.reason,
+      beforeBalance: item.beforeBalance,
+      afterBalance: item.afterBalance,
+      paymentAmount: info.paymentAmount || 0,
+      paymentMethod: info.paymentMethod || '',
+      paymentRef: info.paymentRef || '',
+      createdAt: item.createdAt,
+      admin: item.admin,
+    };
+  });
+
+  return { list, total: rechargeItems.length, page, pageSize };
+}
+
+
 module.exports = {
   ensureDefaultAdmin,
   login,
@@ -912,6 +1000,8 @@ module.exports = {
   updateUser,
   resetUserPassword,
   adjustUserPoints,
+  rechargeUserPoints,
+  getRechargeLogs,
   adjustUserCredit,
   updateUserRole,
   getMerchants,

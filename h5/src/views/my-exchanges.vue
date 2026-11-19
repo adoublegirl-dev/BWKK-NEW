@@ -1,114 +1,101 @@
 <template>
-  <div class="exchanges-page">
-    <van-nav-bar title="已兑换" left-arrow @click-left="onClickLeft" />
+  <div class="my-exchanges-page">
+    <van-nav-bar title="我的代金券" left-arrow @click-left="onClickLeft" />
 
-    <van-tabs v-model:active="activeTab" @change="onTabChange">
-      <van-tab title="全部" name="all" />
-      <van-tab title="商品" name="shop_product" />
-      <van-tab title="代金券" name="voucher" />
-    </van-tabs>
-
-    <van-pull-refresh v-model="refreshing" @refresh="onRefresh">
-      <van-list v-model:loading="loading" :finished="finished" finished-text="没有更多了" @load="onLoad">
-        <div class="exchange-list">
-          <div v-for="item in records" :key="item.id" class="exchange-card">
-            <div class="exchange-top">
-              <div class="exchange-name">
-                <van-tag v-if="item.type === 'voucher'" type="warning" size="medium" style="margin-right:6px;">代金券</van-tag>
-                <van-tag v-else type="primary" size="medium" style="margin-right:6px;">商品</van-tag>
-                {{ item.productName || `代金券¥${item.faceValue}` }}
-              </div>
-              <van-tag :type="statusTagType(item.status)" size="small">{{ statusLabel(item.status) }}</van-tag>
+    <div class="content">
+      <van-pull-refresh v-model="refreshing" @refresh="onRefresh">
+        <van-list v-model:loading="loading" :finished="finished" @load="loadMore">
+          <div v-for="item in list" :key="item.id" class="voucher-card" @click="showVoucherDetail(item)">
+            <div class="voucher-left">
+              <div class="voucher-value">{{ item.faceValue }}<span class="unit">积分</span></div>
+              <div class="voucher-batch">{{ item.batch?.name || '代金券' }}</div>
             </div>
-            <div class="exchange-info">
-              <span class="exchange-points">
-                <van-icon name="gold-coin-o" color="#ff6034" />
-                {{ item.pointsCost }}积分
-              </span>
-              <span v-if="item.validFrom" class="exchange-valid">
-                {{ formatDate(item.validFrom) }} ~ {{ formatDate(item.validUntil) }}
-              </span>
-            </div>
-            <!-- 代金券显示兑换码 -->
-            <div v-if="item.redeemCode" class="exchange-code" @click="copyCode(item.redeemCode)">
-              <span>兑换码: {{ maskCode(item.redeemCode) }}</span>
-              <van-icon name="description" size="14" color="#07c160" />
+            <div class="voucher-right">
+              <div class="voucher-code">{{ item.redeemCode }}</div>
+              <div class="voucher-expire">有效期至 {{ formatDate(item.validUntil) }}</div>
+              <van-tag :type="item.status === 'unused' ? 'success' : item.status === 'used' ? 'info' : 'danger'" size="small">
+                {{ { unused: '可使用', used: '已使用', expired: '已过期' }[item.status] || item.status }}
+              </van-tag>
             </div>
           </div>
+          <van-empty v-if="!loading && list.length === 0" description="暂无代金券" />
+        </van-list>
+      </van-pull-refresh>
+    </div>
+
+    <!-- 代金券详情弹窗（含二维码） -->
+    <van-popup v-model:show="showDetail" position="bottom" round :style="{ maxHeight: '80vh' }">
+      <div class="detail-popup" v-if="selectedVoucher">
+        <div class="detail-header">
+          <div class="detail-value">{{ selectedVoucher.faceValue }}<span class="unit">积分</span></div>
+          <div class="detail-name">{{ selectedVoucher.batch?.name || '代金券' }}</div>
         </div>
-        <van-empty v-if="records.length === 0 && !loading" description="暂无兑换记录" />
-      </van-list>
-    </van-pull-refresh>
+        
+        <div class="detail-qr" v-if="selectedVoucher.status === 'unused'">
+          <canvas ref="qrCanvas" class="qr-canvas"></canvas>
+          <div class="qr-tip">出示此二维码，商家扫码即可核销</div>
+        </div>
+
+        <div class="detail-code-section">
+          <div class="detail-label">兑换码</div>
+          <div class="detail-code">{{ selectedVoucher.redeemCode }}</div>
+          <van-button size="small" plain type="primary" @click="copyCode">复制</van-button>
+        </div>
+
+        <div class="detail-info">
+          <van-cell title="状态" :value="{ unused: '可使用', used: '已使用', expired: '已过期' }[selectedVoucher.status]" />
+          <van-cell title="有效期至" :value="formatDate(selectedVoucher.validUntil)" />
+        </div>
+
+        <div class="detail-close">
+          <van-button round block @click="showDetail = false">关闭</van-button>
+        </div>
+      </div>
+    </van-popup>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, nextTick, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { showToast } from 'vant'
-import { getExchangeRecords } from '@/api/shop'
+import { showToast, showSuccessToast } from 'vant'
+import request from '@/utils/request'
+import QRCode from 'qrcode'
 
 const router = useRouter()
-const activeTab = ref('all')
-const records = ref([])
+
+const list = ref([])
 const loading = ref(false)
 const finished = ref(false)
 const refreshing = ref(false)
 const page = ref(1)
 
-function onClickLeft() {
-  router.back()
-}
+const showDetail = ref(false)
+const selectedVoucher = ref(null)
+const qrCanvas = ref(null)
 
-const statusMap = {
-  valid: { label: '有效', type: 'success' },
-  used: { label: '已使用', type: 'default' },
-  expired: { label: '已过期', type: 'danger' },
-  refunded: { label: '已退款', type: 'warning' },
-}
-function statusLabel(s) { return statusMap[s]?.label || s }
-function statusTagType(s) { return statusMap[s]?.type || 'default' }
-
-function formatDate(d) {
-  if (!d) return ''
-  return new Date(d).toLocaleDateString('zh-CN')
-}
-
-function maskCode(code) {
-  if (!code || code.length < 8) return code
-  return code.substring(0, 4) + '****' + code.substring(code.length - 4)
-}
-
-function copyCode(code) {
-  navigator.clipboard.writeText(code).then(() => {
-    showToast('兑换码已复制')
-  }).catch(() => {
-    showToast('复制失败')
-  })
-}
-
-async function loadRecords() {
+async function loadList(isRefresh = false) {
+  if (isRefresh) {
+    page.value = 1
+    list.value = []
+    finished.value = false
+  }
+  loading.value = true
   try {
-    const params = {
-      page: page.value,
-      pageSize: 10,
-    }
-    if (activeTab.value !== 'all') {
-      params.type = activeTab.value
-    }
-    const res = await getExchangeRecords(params)
-    const list = Array.isArray(res) ? res : (res.list || [])
-
-    if (page.value === 1) {
-      records.value = list
+    const res = await request.get('/shop/my-vouchers', {
+      params: { page: page.value, pageSize: 20 }
+    })
+    const data = res.data?.list || res.data || []
+    if (isRefresh) {
+      list.value = data
     } else {
-      records.value.push(...list)
+      list.value.push(...data)
     }
-
-    if (list.length < 10) {
+    if (data.length < 20) {
       finished.value = true
+    } else {
+      page.value++
     }
-    page.value++
   } catch (e) {
     showToast('加载失败')
     finished.value = true
@@ -118,34 +105,178 @@ async function loadRecords() {
   }
 }
 
+function loadMore() {
+  loadList()
+}
+
 function onRefresh() {
-  page.value = 1
-  finished.value = false
-  loadRecords()
+  loadList(true)
 }
 
-function onLoad() {
-  loadRecords()
+async function showVoucherDetail(item) {
+  selectedVoucher.value = item
+  showDetail.value = true
+  
+  if (item.status === 'unused') {
+    await nextTick()
+    generateQR(item.redeemCode)
+  }
 }
 
-function onTabChange() {
-  page.value = 1
-  records.value = []
-  finished.value = false
-  loadRecords()
+async function generateQR(code) {
+  await nextTick()
+  if (!qrCanvas.value) return
+  try {
+    // 二维码内容： redeem URL
+    const qrContent = `https://bwkk.zhaguzhagu.com/redeem/${code}`
+    await QRCode.toCanvas(qrCanvas.value, qrContent, {
+      width: 200,
+      margin: 2,
+      color: { dark: '#333333', light: '#ffffff' }
+    })
+  } catch (e) {
+    console.error('QR生成失败:', e)
+  }
 }
 
-onMounted(() => {})
+function copyCode() {
+  if (!selectedVoucher.value) return
+  navigator.clipboard.writeText(selectedVoucher.value.redeemCode).then(() => {
+    showSuccessToast('已复制兑换码')
+  }).catch(() => {
+    // 降级方案
+    const input = document.createElement('input')
+    input.value = selectedVoucher.value.redeemCode
+    document.body.appendChild(input)
+    input.select()
+    document.execCommand('copy')
+    document.body.removeChild(input)
+    showSuccessToast('已复制兑换码')
+  })
+}
+
+function formatDate(d) {
+  if (!d) return ''
+  return new Date(d).toLocaleDateString('zh-CN')
+}
+
+function onClickLeft() {
+  router.back()
+}
 </script>
 
 <style scoped>
-.exchanges-page { min-height: 100vh; background: #f5f5f5; }
-.exchange-list { padding: 12px; }
-.exchange-card { background: white; border-radius: 12px; padding: 14px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); }
-.exchange-top { display: flex; justify-content: space-between; align-items: center; }
-.exchange-name { font-size: 15px; font-weight: 500; color: #333; display: flex; align-items: center; }
-.exchange-info { margin-top: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #999; }
-.exchange-points { display: flex; align-items: center; gap: 2px; color: #ff6034; font-weight: 500; }
-.exchange-valid { font-size: 12px; }
-.exchange-code { margin-top: 8px; padding: 6px 10px; background: #f9f9f9; border-radius: 6px; font-size: 13px; color: #666; display: flex; justify-content: space-between; align-items: center; font-family: monospace; }
+.my-exchanges-page {
+  min-height: 100vh;
+  background: #f5f5f5;
+}
+.content {
+  padding: 12px;
+}
+.voucher-card {
+  display: flex;
+  background: white;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  cursor: pointer;
+}
+.voucher-left {
+  background: linear-gradient(135deg, #ff6034 0%, #ee0a24 100%);
+  color: white;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 100px;
+}
+.voucher-value {
+  font-size: 28px;
+  font-weight: 700;
+}
+.unit {
+  font-size: 12px;
+  font-weight: 400;
+  margin-left: 2px;
+}
+.voucher-batch {
+  font-size: 11px;
+  opacity: 0.9;
+  margin-top: 4px;
+  text-align: center;
+}
+.voucher-right {
+  padding: 12px 16px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.voucher-code {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  color: #333;
+}
+.voucher-expire {
+  font-size: 12px;
+  color: #999;
+}
+
+/* 详情弹窗 */
+.detail-popup {
+  padding: 24px;
+}
+.detail-header {
+  text-align: center;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #eee;
+}
+.detail-value {
+  font-size: 36px;
+  font-weight: 700;
+  color: #ee0a24;
+}
+.detail-name {
+  font-size: 14px;
+  color: #999;
+  margin-top: 4px;
+}
+.detail-qr {
+  text-align: center;
+  padding: 20px 0;
+}
+.qr-canvas {
+  border-radius: 8px;
+}
+.qr-tip {
+  font-size: 12px;
+  color: #999;
+  margin-top: 8px;
+}
+.detail-code-section {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 0;
+}
+.detail-label {
+  font-size: 13px;
+  color: #999;
+}
+.detail-code {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 4px;
+  color: #333;
+}
+.detail-info {
+  margin-top: 8px;
+}
+.detail-close {
+  padding: 16px 0 8px;
+}
 </style>

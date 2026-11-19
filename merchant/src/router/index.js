@@ -41,6 +41,31 @@ const routes = [
         name: 'Profile',
         component: () => import('../views/Profile.vue'),
         meta: { title: '商家信息', icon: 'User' }
+      },
+      // ========== 轮播广告管理 ==========
+      {
+        path: 'rotation/list',
+        name: 'RotationList',
+        component: () => import('../views/RotationList.vue'),
+        meta: { title: '轮播广告', icon: 'Pictures' }
+      },
+      {
+        path: 'rotation/create',
+        name: 'RotationCreate',
+        component: () => import('../views/RotationForm.vue'),
+        meta: { title: '创建轮播', hidden: true }
+      },
+      {
+        path: 'rotation/view/:id',
+        name: 'RotationView',
+        component: () => import('../views/RotationForm.vue'),
+        meta: { title: '查看轮播广告' }
+      },
+      {
+        path: 'rotation/edit/:id',
+        name: 'RotationEdit',
+        component: () => import('../views/RotationForm.vue'),
+        meta: { title: '编辑轮播', hidden: true }
       }
     ]
   }

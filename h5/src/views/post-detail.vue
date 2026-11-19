@@ -155,10 +155,23 @@
       </div>
     </div>
     
+    <!-- 加急弹窗 -->
+    <UrgentApplyDialog ref="urgentDialogRef" :post-id="postId" @success="onUrgentSuccess" />
+
     <!-- 底部操作栏 -->
     <div class="bottom-actions">
       <!-- 发单人视角 -->
       <template v-if="isMyPost">
+        <van-button
+          v-if="post?.status === 'active' && !post.isUrgent"
+          block
+          type="warning"
+          plain
+          @click="handleApplyUrgent"
+          style="margin-bottom:8px"
+        >
+          申请加急
+        </van-button>
         <van-button
           v-if="post?.status === 'active'"
           block
@@ -247,6 +260,8 @@ import { showToast, showSuccessToast, showFailToast, showConfirmDialog, showImag
 import { useAuthStore } from '@/stores/auth'
 import { getPostDetail, cancelPost as apiCancelPost, viewSubmissions } from '@/api/post'
 import { acceptOrder as apiAcceptOrder, confirmOrder, getSubmissions } from '@/api/order'
+import { getUrgentStatus } from '@/api/urgent'
+import UrgentApplyDialog from '@/components/UrgentApplyDialog.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -257,6 +272,8 @@ const orders = ref([])
 const submissions = ref([])
 const loading = ref(false)
 const confirmingId = ref(null)
+const urgentStatus = ref(null)
+const urgentDialogRef = ref(null)
 
 const postId = route.params.id
 
@@ -461,6 +478,14 @@ const onAvatarError = (e, type) => {
   if (imgEl.tagName === 'IMG') {
     imgEl.src = defaultAvatar
   }
+}
+
+const handleApplyUrgent = () => {
+  urgentDialogRef.value?.open()
+}
+
+const onUrgentSuccess = () => {
+  loadPostDetail()
 }
 
 const onClickLeft = () => {

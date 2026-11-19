@@ -1,0 +1,18 @@
+<view class="page-rotation">
+  <view class="hero" bindtap="onPreview">
+    <image wx:if="{{cover}}" class="hero-img" src="{{cover}}" mode="aspectFill" />
+    <view wx:else class="hero-img hero-placeholder">
+      <text class="placeholder-icon">🏷️</text>
+    </view>
+  </view>
+
+  <view class="body">
+    <text class="title">{{title}}</text>
+    <view class="divider"></view>
+    <text class="desc">{{description || '商家暂未填写详细介绍'}}</text>
+  </view>
+
+  <view class="footer">
+    <text class="footer-tip">本内容由商家提供</text>
+  </view>
+</view>

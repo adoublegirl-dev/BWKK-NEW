@@ -30,6 +30,8 @@ module.exports = {
   tms: {
     secretId: process.env.TENCENT_SECRET_ID,
     secretKey: process.env.TENCENT_SECRET_KEY,
+    textBizType: process.env.TENCENT_TEXT_BIZ_TYPE,
+    imageBizType: process.env.TENCENT_IMAGE_BIZ_TYPE,
   },
 
   // 支付模式
@@ -61,4 +63,17 @@ module.exports = {
     jwtSecret: process.env.MERCHANT_JWT_SECRET || process.env.JWT_SECRET + '-merchant',
     jwtExpiresIn: process.env.MERCHANT_JWT_EXPIRES_IN || '24h',
   },
+
+  
+  // 运维管理员 JWT（独立于用户、管理员和商家）
+  operator: {
+    jwtSecret: process.env.OPERATOR_JWT_SECRET || process.env.JWT_SECRET + '-operator',
+    jwtExpiresIn: process.env.OPERATOR_JWT_EXPIRES_IN || '12h',
+  },
+// CORS 跨域白名单
+  // 生产环境：Nginx 代理同域，白名单不会影响正常访问
+  // 可通过环境变量 ALLOWED_ORIGINS 覆盖，多个域名用逗号分隔
+  allowedOrigins: process.env.ALLOWED_ORIGINS
+    ? process.env.ALLOWED_ORIGINS.split(',')
+    : ['https://bwkk.zhaguzhagu.com'],
 };

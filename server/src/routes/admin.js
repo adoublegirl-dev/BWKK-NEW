@@ -26,6 +26,9 @@ router.post('/users/adjust-points', ctrl.adjustAllPoints);
 
 // 积分调整日志
 router.get('/points-adjustment-logs', ctrl.getPointsAdjustmentLogs);
+// 积分充值
+router.post('/points/recharge', ctrl.rechargeUserPoints);
+router.get('/points/recharge-logs', ctrl.getRechargeLogs);
 
 // 商家管理
 router.get('/merchants', ctrl.getMerchants);
@@ -75,5 +78,44 @@ router.delete('/products/:id', ctrl.deleteProduct);
 // 代金券管理
 router.get('/voucher-batches', ctrl.getVoucherBatches);
 router.get('/voucher-codes', ctrl.getVoucherCodes);
+
+
+
+// ========== 轮播审核管理 ==========
+const rotationCtrl = require('../controllers/rotation.controller');
+
+// admin 审核轮播：将 admin 信息映射到 req.operator（与 operator-auth 兼容）
+router.get('/rotation/list', (req, res, next) => {
+  req.operator = { operatorId: null, operatorName: req.admin?.username || 'admin' };
+  next();
+}, rotationCtrl.adminGetList);
+router.post('/rotation/:id/approve', (req, res, next) => {
+  req.operator = { operatorId: null, operatorName: req.admin?.username || 'admin' };
+  next();
+}, rotationCtrl.adminApprove);
+router.post('/rotation/:id/reject', (req, res, next) => {
+  req.operator = { operatorId: null, operatorName: req.admin?.username || 'admin' };
+  next();
+}, rotationCtrl.adminReject);
+router.post('/rotation/:id/force-offline', (req, res, next) => {
+  req.operator = { operatorId: null, operatorName: req.admin?.username || 'admin' };
+  next();
+}, rotationCtrl.adminForceOffline);
+
+// ========== 加急帖审核管理 ==========
+const urgentCtrl = require('../controllers/urgent.controller');
+
+router.get('/urgent/list', (req, res, next) => {
+  req.operator = { operatorId: null, operatorName: req.admin?.username || 'admin' };
+  next();
+}, urgentCtrl.adminGetList);
+router.post('/urgent/:postId/approve', (req, res, next) => {
+  req.operator = { operatorId: null, operatorName: req.admin?.username || 'admin' };
+  next();
+}, urgentCtrl.adminApprove);
+router.post('/urgent/:postId/reject', (req, res, next) => {
+  req.operator = { operatorId: null, operatorName: req.admin?.username || 'admin' };
+  next();
+}, urgentCtrl.adminReject);
 
 module.exports = router;

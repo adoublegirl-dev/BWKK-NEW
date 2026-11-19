@@ -1,76 +1,65 @@
 <template>
   <div class="redeem-page">
-    <!-- 核销操作 -->
-    <el-card shadow="hover" style="margin-bottom: 20px;">
-      <template #header><span>核销代金券</span></template>
-      <el-form :inline="true" @submit.prevent>
+    <el-card>
+      <template #header>
+        <span>核销代金券</span>
+      </template>
+
+      <el-form :inline="true">
         <el-form-item label="兑换码">
           <el-input
             v-model="redeemCode"
-            placeholder="请输入16位兑换码"
-            maxlength="16"
-            style="width: 280px"
-            clearable
-          >
-            <template #append>
-              <el-button @click="onQuery" :loading="querying">查询</el-button>
-            </template>
-          </el-input>
+            placeholder="请输入8位兑换码"
+            maxlength="8"
+            style="width: 200px"
+            @input="onCodeInput"
+          />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="onQuery" :loading="querying" :disabled="!isCodeValid">
+            查询
+          </el-button>
         </el-form-item>
       </el-form>
 
-      <!-- 查询结果 -->
       <div v-if="voucherInfo" class="voucher-result">
-        <el-descriptions :column="2" border size="small">
+        <el-descriptions :column="2" border>
           <el-descriptions-item label="兑换码">{{ voucherInfo.redeemCode }}</el-descriptions-item>
           <el-descriptions-item label="面值">{{ voucherInfo.faceValue }} 积分</el-descriptions-item>
-          <el-descriptions-item label="状态">
-            <el-tag :type="codeStatusType(voucherInfo.status)">{{ codeStatusText(voucherInfo.status) }}</el-tag>
-          </el-descriptions-item>
           <el-descriptions-item label="持有人">{{ voucherInfo.user?.nickname || '未知' }}</el-descriptions-item>
-          <el-descriptions-item label="有效期开始">{{ voucherInfo.validFrom || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="有效期结束">{{ voucherInfo.validUntil || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="批次">{{ voucherInfo.batch?.name || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="状态">
+            <el-tag :type="codeStatusType(voucherInfo.status)" size="small">{{ codeStatusText(voucherInfo.status) }}</el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="有效期至">{{ voucherInfo.validUntil ? new Date(voucherInfo.validUntil).toLocaleDateString('zh-CN') : '-' }}</el-descriptions-item>
         </el-descriptions>
-        <div class="redeem-action" v-if="voucherInfo.status === 'unused'">
+
+        <div v-if="voucherInfo.status === 'unused'" class="redeem-action">
           <el-button type="danger" @click="onRedeem" :loading="redeeming">确认核销</el-button>
         </div>
-        <el-alert v-else-if="voucherInfo.status === 'used'" type="warning" :closable="false" show-icon style="margin-top: 12px;">
-          该代金券已于 {{ voucherInfo.redeemedAt }} 被核销
-        </el-alert>
-        <el-alert v-else-if="voucherInfo.status === 'expired'" type="error" :closable="false" show-icon style="margin-top: 12px;">
-          该代金券已过期
-        </el-alert>
       </div>
     </el-card>
 
-    <!-- 核销历史 -->
-    <el-card shadow="hover">
-      <template #header><span>核销历史</span></template>
-      <el-table :data="history" stripe v-loading="historyLoading">
-        <el-table-column prop="redeemCode" label="兑换码" min-width="160" />
-        <el-table-column prop="faceValue" label="面值" width="80" />
+    <el-card style="margin-top: 16px;">
+      <template #header>
+        <span>核销历史</span>
+      </template>
+      <el-table :data="history" stripe>
+        <el-table-column prop="redeemCode" label="兑换码" width="120" />
+        <el-table-column prop="faceValue" label="面值" width="100" />
         <el-table-column label="持有人" width="120">
-          <template #default="{ row }">
-            {{ row.user?.nickname || '-' }}
-          </template>
+          <template #default="{ row }">{{ row.user?.nickname || '-' }}</template>
         </el-table-column>
-        <el-table-column prop="redeemedAt" label="核销时间" min-width="170" />
+        <el-table-column label="核销时间">
+          <template #default="{ row }">{{ row.redeemedAt ? new Date(row.redeemedAt).toLocaleString('zh-CN') : '-' }}</template>
+        </el-table-column>
       </el-table>
-      <el-pagination
-        v-if="historyTotal > historyPageSize"
-        :current-page="historyPage"
-        :page-size="historyPageSize"
-        :total="historyTotal"
-        layout="total, prev, pager, next"
-        @current-change="onHistoryPageChange"
-        style="margin-top: 16px; justify-content: flex-end;"
-      />
     </el-card>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { queryVoucherByCode, redeemVoucher, getRedeemHistory } from '../api/merchant'
 
@@ -79,11 +68,13 @@ const querying = ref(false)
 const voucherInfo = ref(null)
 const redeeming = ref(false)
 
-const historyLoading = ref(false)
 const history = ref([])
-const historyPage = ref(1)
-const historyPageSize = ref(10)
-const historyTotal = ref(0)
+
+const isCodeValid = computed(() => /^[A-HJ-NP-Z2-9]{8}$/i.test(redeemCode.value.trim()))
+
+function onCodeInput(val) {
+  redeemCode.value = val.toUpperCase()
+}
 
 function codeStatusType(status) {
   const map = { unused: 'success', used: 'info', expired: 'danger' }
@@ -96,14 +87,14 @@ function codeStatusText(status) {
 }
 
 async function onQuery() {
-  if (!redeemCode.value.trim()) {
-    ElMessage.warning('请输入兑换码')
+  if (!isCodeValid.value) {
+    ElMessage.warning('请输入8位大写字母和数字兑换码')
     return
   }
   querying.value = true
   voucherInfo.value = null
   try {
-    const res = await queryVoucherByCode(redeemCode.value.trim())
+    const res = await queryVoucherByCode(redeemCode.value.trim().toUpperCase())
     voucherInfo.value = res.data
   } catch (e) {
     ElMessage.error(e.message || '查询失败')
@@ -127,7 +118,6 @@ async function onRedeem() {
     await redeemVoucher({ redeemCode: voucherInfo.value.redeemCode })
     ElMessage.success('核销成功')
     voucherInfo.value.status = 'used'
-    // 刷新核销历史
     loadHistory()
   } catch (e) {
     ElMessage.error(e.message || '核销失败')
@@ -137,21 +127,12 @@ async function onRedeem() {
 }
 
 async function loadHistory() {
-  historyLoading.value = true
   try {
-    const res = await getRedeemHistory({ page: historyPage.value, pageSize: historyPageSize.value })
+    const res = await getRedeemHistory({ page: 1, pageSize: 20 })
     history.value = res.data?.list || res.data || []
-    historyTotal.value = res.data?.total || 0
   } catch (e) {
-    ElMessage.error('加载核销历史失败')
-  } finally {
-    historyLoading.value = false
+    // 静默
   }
-}
-
-function onHistoryPageChange(p) {
-  historyPage.value = p
-  loadHistory()
 }
 
 onMounted(() => loadHistory())

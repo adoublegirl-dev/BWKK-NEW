@@ -128,7 +128,7 @@ const login = async (req, res, next) => {
  */
 const verifyEmailCode = async (req, res, next) => {
   try {
-    const { email, code } = req.body;
+    const { email, code, type = 'login' } = req.body;
 
     // 参数校验
     if (!validateEmail(email)) {
@@ -140,7 +140,7 @@ const verifyEmailCode = async (req, res, next) => {
     }
 
     // 验证验证码
-    const verifyResult = emailService.verifyCode(email, code, 'login');
+    const verifyResult = emailService.verifyCode(email, code, type);
 
     if (!verifyResult.success) {
       throw new ApiError(400, verifyResult.message, {
@@ -175,7 +175,7 @@ const sendEmailCode = async (req, res, next) => {
     }
 
     // 验证码类型校验
-    if (!['login', 'bind'].includes(type)) {
+    if (!['login', 'bind', 'register'].includes(type)) {
       throw new ApiError(400, '无效的验证码类型');
     }
 

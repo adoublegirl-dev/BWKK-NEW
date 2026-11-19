@@ -55,3 +55,8 @@ verify_server.py
 save_pm2.py
 bwkk_test*
 .test_admin_token.txt
+
+# 证书/私钥
+*.pem
+*.key
+*.p12

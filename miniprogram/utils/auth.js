@@ -38,6 +38,7 @@ const logout = () => {
   app.globalData.userInfo = null;
   wx.removeStorageSync('token');
   wx.removeStorageSync('userId');
+  wx.removeStorageSync('userInfo');
 };
 
 /**

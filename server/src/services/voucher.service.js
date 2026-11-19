@@ -1,130 +1,95 @@
 /**
- * 代金券服务层
- * 代金券批次管理、兑换码生成与核销
+ * 代金券业务逻辑
  */
-const crypto = require('crypto');
 const prisma = require('../config/database');
 const { ApiError } = require('../utils/response');
 
-const HMAC_SECRET = process.env.VOUCHER_HMAC_SECRET || 'bwkk-voucher-hmac-secret-2026';
+// 8位兑换码字符集（排除易混淆字符: 0/O, 1/I/L）
+const REDEEM_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
-// ========== 兑换码生成 ==========
-
-/**
- * 生成安全兑换码（16位hex + HMAC签名验证）
- */
 function generateRedeemCode() {
-  const raw = crypto.randomBytes(12).toString('hex'); // 24位hex，取前16位
-  const code = raw.substring(0, 16);
-  // HMAC签名用于验证，不随码一起传输
+  let code = '';
+  for (let i = 0; i < 8; i++) {
+    code += REDEEM_CHARS[Math.floor(Math.random() * REDEEM_CHARS.length)];
+  }
   return code;
 }
 
-/**
- * 验证兑换码签名（防伪造）
- */
 function verifyRedeemCodeIntegrity(code) {
-  // 兑换码本身通过数据库唯一索引保证唯一性
-  // 这里可以加额外验证逻辑
-  return typeof code === 'string' && /^[0-9a-f]{16}$/.test(code);
+  return /^[A-HJ-NP-Z2-9]{8}$/.test(code);
 }
 
-// ========== 代金券批次管理 ==========
-
-/**
- * 创建代金券批次（商家购买）
- */
 async function createVoucherBatch(merchantId, data) {
-  const { name, description, faceValue, totalQuantity, validDays } = data;
-
-  if (!name || !faceValue || !totalQuantity || !validDays) {
-    throw new ApiError(400, '缺少必填参数');
-  }
-  if (faceValue <= 0 || totalQuantity <= 0 || validDays <= 0) {
-    throw new ApiError(400, '面值、数量、有效天数必须大于0');
-  }
-
-  // 10积分 = 1代金券
-  const pointsPerVoucher = faceValue * 10;
+  const { name, description, faceValue, totalQuantity, validDays = 30 } = data;
+  const pointsPerVoucher = faceValue;
   const totalPointsCost = pointsPerVoucher * totalQuantity;
 
-  // 检查商家积分
   const merchant = await prisma.user.findUnique({ where: { id: merchantId } });
   if (!merchant || merchant.role !== 'merchant') {
-    throw new ApiError(403, '只有商家才能购买代金券');
+    throw new ApiError(403, '只有商家可以创建代金券');
+  }
+  if (merchant.totalPoints < totalPointsCost) {
+    throw new ApiError(400, `积分不足，需要 ${totalPointsCost} 积分，当前可用 ${merchant.totalPoints} 积分`);
   }
 
-  const availablePoints = merchant.totalPoints - merchant.frozenPoints;
-  if (availablePoints < totalPointsCost) {
-    throw new ApiError(400, `积分不足，需要 ${totalPointsCost} 积分，当前可用 ${availablePoints} 积分`);
-  }
-
-  // 事务：扣减积分 + 创建批次 + 生成兑换码
   const result = await prisma.$transaction(async (tx) => {
-    // 再次检查积分
-    const currentMerchant = await tx.user.findUnique({ where: { id: merchantId } });
-    const currentAvail = currentMerchant.totalPoints - currentMerchant.frozenPoints;
-    if (currentAvail < totalPointsCost) {
-      throw new ApiError(400, '积分不足');
-    }
-
-    // 扣减商家积分
     await tx.user.update({
       where: { id: merchantId },
-      data: { totalPoints: { decrement: totalPointsCost } },
-    });
-
-    // 记录交易
-    await tx.transaction.create({
       data: {
-        userId: merchantId,
-        type: 'spend',
-        amount: totalPointsCost,
-        beforeBalance: currentAvail,
-        afterBalance: currentAvail - totalPointsCost,
-        paymentMode: 'points',
-        description: `购买代金券批次: ${name} x${totalQuantity}`,
+        totalPoints: { decrement: totalPointsCost },
+        frozenPoints: { increment: totalPointsCost },
       },
     });
 
-    // 创建批次
+    await tx.transaction.create({
+      data: {
+        userId: merchantId,
+        type: 'freeze',
+        amount: totalPointsCost,
+        beforeBalance: merchant.totalPoints,
+        afterBalance: merchant.totalPoints - totalPointsCost,
+        paymentMode: 'points',
+        description: `创建代金券批次「${name}」冻结 ${totalPointsCost} 积分`,
+      },
+    });
+
     const batch = await tx.voucherBatch.create({
       data: {
         merchantId,
         name,
-        description: description || null,
+        description,
         faceValue,
         pointsPerVoucher,
         totalQuantity,
-        distributedQty: 0,
         remainingQty: totalQuantity,
         validDays,
         status: 'active',
       },
     });
 
-    // 批量生成兑换码
-    const codes = [];
+    const validUntil = new Date();
+    validUntil.setDate(validUntil.getDate() + validDays);
+
     for (let i = 0; i < totalQuantity; i++) {
       let redeemCode;
-      let exists = true;
-      // 确保唯一性
-      while (exists) {
+      let attempts = 0;
+      do {
         redeemCode = generateRedeemCode();
-        const found = await tx.voucherCode.findUnique({ where: { redeemCode } });
-        exists = !!found;
-      }
+        const exists = await tx.voucherCode.findUnique({ where: { redeemCode } });
+        if (!exists) break;
+        attempts++;
+      } while (attempts < 10);
 
-      codes.push({
-        batchId: batch.id,
-        redeemCode,
-        status: 'unused',
-        faceValue,
-        sourceType: 'merchant_post',
+      await tx.voucherCode.create({
+        data: {
+          batchId: batch.id,
+          redeemCode,
+          status: 'unused',
+          validUntil,
+          faceValue: faceValue,
+        },
       });
     }
-
-    await tx.voucherCode.createMany({ data: codes });
 
     return batch;
   });
@@ -132,276 +97,29 @@ async function createVoucherBatch(merchantId, data) {
   return result;
 }
 
-/**
- * 获取商家的代金券批次列表
- */
-async function getVoucherBatches(merchantId, { page = 1, pageSize = 20, status }) {
+async function getMerchantBatches(merchantId, { page = 1, pageSize = 20 } = {}) {
   const where = { merchantId };
-  if (status) where.status = status;
-
   const [list, total] = await Promise.all([
     prisma.voucherBatch.findMany({
       where,
       orderBy: { createdAt: 'desc' },
       skip: (page - 1) * pageSize,
       take: pageSize,
+      include: { _count: { select: { codes: true } } },
     }),
     prisma.voucherBatch.count({ where }),
   ]);
-
   return { list, total };
 }
 
-/**
- * 获取批次详情
- */
-async function getVoucherBatchById(batchId, merchantId) {
-  const batch = await prisma.voucherBatch.findUnique({
-    where: { id: batchId },
-    include: {
-      _count: { select: { codes: true } },
-    },
-  });
-  if (!batch) throw new ApiError(404, '批次不存在');
-  if (merchantId && batch.merchantId !== merchantId) {
-    throw new ApiError(403, '无权访问该批次');
-  }
-  return batch;
+async function getVoucherBatches(merchantId, opts) {
+  return getMerchantBatches(merchantId, opts);
 }
 
-/**
- * 获取批次下的代金券实例列表
- */
-async function getVoucherCodesByBatch(batchId, { page = 1, pageSize = 20, status }) {
-  const where = { batchId };
-  if (status) where.status = status;
-
-  const [list, total] = await Promise.all([
-    prisma.voucherCode.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-      include: {
-        user: { select: { id: true, nickname: true } },
-      },
-    }),
-    prisma.voucherCode.count({ where }),
-  ]);
-
-  return { list, total };
-}
-
-// ========== 代金券分发 ==========
-
-/**
- * 分发代金券给用户（商家帖子自动选中时调用）
- */
-async function distributeVoucherToUser(batchId, userId, sourceType = 'merchant_post') {
-  const batch = await prisma.voucherBatch.findUnique({ where: { id: batchId } });
-  if (!batch) throw new ApiError(404, '代金券批次不存在');
-  if (batch.status !== 'active') throw new ApiError(400, '批次已停用');
-  if (batch.remainingQty <= 0) throw new ApiError(400, '批次已无剩余代金券');
-
-  const result = await prisma.$transaction(async (tx) => {
-    // 获取一张未使用的代金券
-    const voucherCode = await tx.voucherCode.findFirst({
-      where: { batchId, status: 'unused' },
-    });
-
-    if (!voucherCode) throw new ApiError(400, '无可用代金券');
-
-    const now = new Date();
-    const validFrom = now;
-    const validUntil = new Date(now.getTime() + batch.validDays * 24 * 60 * 60 * 1000);
-
-    // 更新代金券
-    const updated = await tx.voucherCode.update({
-      where: { id: voucherCode.id },
-      data: {
-        userId,
-        status: 'unused', // 分发后仍为unused，核销后改为used
-        validFrom,
-        validUntil,
-        sourceType,
-      },
-    });
-
-    // 更新批次数量
-    await tx.voucherBatch.update({
-      where: { id: batchId },
-      data: {
-        distributedQty: { increment: 1 },
-        remainingQty: { decrement: 1 },
-      },
-    });
-
-    // 创建兑换记录
-    await tx.exchangeRecord.create({
-      data: {
-        userId,
-        type: 'voucher',
-        pointsCost: batch.pointsPerVoucher,
-        voucherCodeId: updated.id,
-        redeemCode: updated.redeemCode,
-        faceValue: batch.faceValue,
-        status: 'valid',
-        validFrom,
-        validUntil,
-      },
-    });
-
-    return updated;
-  });
-
-  return result;
-}
-
-// ========== 代金券核销 ==========
-
-/**
- * 核销代金券
- */
-async function redeemVoucher(merchantId, redeemCode) {
-  if (!verifyRedeemCodeIntegrity(redeemCode)) {
-    throw new ApiError(400, '兑换码格式无效');
-  }
-
-  const voucherCode = await prisma.voucherCode.findUnique({
-    where: { redeemCode },
-    include: { batch: true },
-  });
-
-  if (!voucherCode) throw new ApiError(404, '兑换码不存在');
-  if (voucherCode.status === 'used') throw new ApiError(400, '该代金券已被核销');
-  if (voucherCode.status === 'expired') throw new ApiError(400, '该代金券已过期');
-  if (!voucherCode.userId) throw new ApiError(400, '该代金券尚未分发');
-
-  // 校验有效期
-  const now = new Date();
-  if (voucherCode.validUntil && new Date(voucherCode.validUntil) < now) {
-    throw new ApiError(400, '代金券已过期');
-  }
-
-  // 校验是否为该商家发放的代金券
-  if (voucherCode.batch.merchantId !== merchantId) {
-    throw new ApiError(403, '只能核销自己发放的代金券');
-  }
-
-  const result = await prisma.$transaction(async (tx) => {
-    // 更新代金券状态
-    const updated = await tx.voucherCode.update({
-      where: { id: voucherCode.id },
-      data: {
-        status: 'used',
-        redeemedAt: new Date(),
-        redeemedByMerchantId: merchantId,
-      },
-    });
-
-    // 更新兑换记录状态
-    await tx.exchangeRecord.updateMany({
-      where: { voucherCodeId: voucherCode.id },
-      data: {
-        status: 'used',
-        redeemedAt: new Date(),
-        redeemedBy: merchantId,
-      },
-    });
-
-    return updated;
-  });
-
-  return result;
-}
-
-/**
- * 查询代金券详情（商家查询）
- */
-async function getVoucherByRedeemCode(merchantId, redeemCode) {
-  const voucherCode = await prisma.voucherCode.findUnique({
-    where: { redeemCode },
-    include: {
-      batch: { select: { id: true, name: true, merchantId: true, faceValue: true } },
-      user: { select: { id: true, nickname: true } },
-    },
-  });
-
-  if (!voucherCode) throw new ApiError(404, '兑换码不存在');
-
-  // 只返回基本信息，不暴露敏感信息
-  return {
-    id: voucherCode.id,
-    redeemCode: voucherCode.redeemCode,
-    status: voucherCode.status,
-    faceValue: voucherCode.faceValue,
-    validFrom: voucherCode.validFrom,
-    validUntil: voucherCode.validUntil,
-    sourceType: voucherCode.sourceType,
-    batchName: voucherCode.batch.name,
-    isOwnVoucher: voucherCode.batch.merchantId === merchantId,
-    holderNickname: voucherCode.user?.nickname || '未分发',
-  };
-}
-
-/**
- * 获取核销历史
- */
-async function getRedeemHistory(merchantId, { page = 1, pageSize = 20 }) {
-  const where = { redeemedByMerchantId: merchantId };
-
-  const [list, total] = await Promise.all([
-    prisma.voucherCode.findMany({
-      where,
-      orderBy: { redeemedAt: 'desc' },
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-      include: {
-        batch: { select: { id: true, name: true, faceValue: true } },
-        user: { select: { id: true, nickname: true } },
-      },
-    }),
-    prisma.voucherCode.count({ where }),
-  ]);
-
-  return { list, total };
-}
-
-// ========== 用户端 ==========
-
-/**
- * 获取我的代金券列表
- */
-async function getMyVouchers(userId, { page = 1, pageSize = 20, status }) {
-  const where = { userId };
-  if (status) where.status = status;
-
-  const [list, total] = await Promise.all([
-    prisma.voucherCode.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-      include: {
-        batch: { select: { id: true, name: true, faceValue: true } },
-      },
-    }),
-    prisma.voucherCode.count({ where }),
-  ]);
-
-  return { list, total };
-}
-
-// ========== 管理端 ==========
-
-/**
- * 管理端：获取所有代金券批次
- */
-async function getAllVoucherBatches({ page = 1, pageSize = 20, status, merchantId }) {
+async function getAllBatches({ page = 1, pageSize = 20, status, merchantId } = {}) {
   const where = {};
   if (status) where.status = status;
   if (merchantId) where.merchantId = merchantId;
-
   const [list, total] = await Promise.all([
     prisma.voucherBatch.findMany({
       where,
@@ -409,23 +127,223 @@ async function getAllVoucherBatches({ page = 1, pageSize = 20, status, merchantI
       skip: (page - 1) * pageSize,
       take: pageSize,
       include: {
-        merchant: { select: { id: true, nickname: true, merchantName: true } },
+        merchant: { select: { id: true, merchantName: true } },
+        _count: { select: { codes: true } },
       },
     }),
     prisma.voucherBatch.count({ where }),
   ]);
+  return { list, total };
+}
 
+async function getBatchDetail(batchId) {
+  const batch = await prisma.voucherBatch.findUnique({
+    where: { id: batchId },
+    include: { codes: { orderBy: { createdAt: 'asc' } } },
+  });
+  if (!batch) throw new ApiError(404, '批次不存在');
+  return batch;
+}
+
+async function getVoucherBatchById(batchId, merchantId) {
+  const batch = await prisma.voucherBatch.findUnique({
+    where: { id: batchId },
+    include: { codes: { orderBy: { createdAt: 'asc' } } },
+  });
+  if (!batch) throw new ApiError(404, '批次不存在');
+  if (batch.merchantId !== merchantId) throw new ApiError(403, '无权访问此批次');
+  return batch;
+}
+
+async function getVoucherCodesByBatch(batchId, { page = 1, pageSize = 20 } = {}) {
+  const where = { batchId };
+  const [list, total] = await Promise.all([
+    prisma.voucherCode.findMany({
+      where, orderBy: { createdAt: 'asc' },
+      skip: (page - 1) * pageSize, take: pageSize,
+    }),
+    prisma.voucherCode.count({ where }),
+  ]);
+  return { list, total };
+}
+
+async function getAvailableQty(batchId) {
+  const count = await prisma.voucherCode.count({
+    where: { batchId, status: 'unused', userId: null },
+  });
+  return count;
+}
+
+async function getBatchAvailableQuantities(merchantId) {
+  const batches = await prisma.voucherBatch.findMany({
+    where: { merchantId, status: 'active' },
+    select: { id: true, name: true, faceValue: true, totalQuantity: true, distributedQty: true },
+  });
+
+  const result = await Promise.all(
+    batches.map(async (batch) => {
+      const availableCount = await prisma.voucherCode.count({
+        where: { batchId: batch.id, status: 'unused', userId: null },
+      });
+      return {
+        id: batch.id,
+        name: batch.name,
+        faceValue: batch.faceValue,
+        totalQuantity: batch.totalQuantity,
+        distributedQty: batch.distributedQty,
+        availableQuantity: availableCount,
+      };
+    })
+  );
+  return result;
+}
+
+async function getVoucherByRedeemCode(merchantId, redeemCode) {
+  if (!verifyRedeemCodeIntegrity(redeemCode)) {
+    throw new ApiError(400, '兑换码格式不正确，请输入8位大写字母和数字组合');
+  }
+  const voucher = await prisma.voucherCode.findUnique({
+    where: { redeemCode },
+    include: { batch: { select: { name: true, faceValue: true, description: true, merchantId: true, merchant: { select: { merchantName: true } } } } },
+  });
+  if (!voucher) throw new ApiError(404, '兑换码不存在');
+  if (voucher.batch.merchantId !== merchantId) throw new ApiError(403, '该代金券不属于您');
+  if (voucher.status === 'redeemed') throw new ApiError(400, '该代金券已被核销');
+  if (voucher.status === 'expired') throw new ApiError(400, '该代金券已过期');
+  if (voucher.status === 'unused') throw new ApiError(400, '该代金券尚未分配给用户，无法核销');
+  return voucher;
+}
+
+async function queryVoucherByCode(redeemCode) {
+  if (!verifyRedeemCodeIntegrity(redeemCode)) {
+    throw new ApiError(400, '兑换码格式不正确');
+  }
+  const voucher = await prisma.voucherCode.findUnique({
+    where: { redeemCode },
+    include: { batch: { select: { name: true, faceValue: true, description: true, merchantId: true, merchant: { select: { merchantName: true } } } } },
+  });
+  if (!voucher) throw new ApiError(404, '兑换码不存在');
+  return voucher;
+}
+
+async function redeemVoucher(merchantId, redeemCode) {
+  const voucher = await getVoucherByRedeemCode(merchantId, redeemCode);
+  if (voucher.status !== 'assigned') {
+    throw new ApiError(400, '该代金券状态不允许核销');
+  }
+
+  const updated = await prisma.voucherCode.update({
+    where: { id: voucher.id },
+    data: { status: 'redeemed', redeemedAt: new Date() },
+  });
+
+  // 注意: VoucherBatch 没有 redeemedQty 字段
+  // 核销数量可通过 VoucherCode.count({ status: 'redeemed' }) 查询
+
+  // 解冻商家积分（核销后释放冻结的积分）
+  const batch = await prisma.voucherBatch.findUnique({ where: { id: voucher.batchId } });
+  if (batch && batch.faceValue > 0) {
+    const merchant = await prisma.user.findUnique({ where: { id: merchantId } });
+    if (merchant && merchant.frozenPoints > 0) {
+      const unfreezeAmount = Math.min(batch.faceValue, merchant.frozenPoints);
+      await prisma.user.update({
+        where: { id: merchantId },
+        data: { frozenPoints: { decrement: unfreezeAmount } },
+      });
+      console.log(`[核销] 商家${merchantId}解冻积分${unfreezeAmount}, 原冻结${merchant.frozenPoints}`);
+    }
+  }
+
+  return updated;
+}
+
+async function getRedeemHistory(merchantId, { page = 1, pageSize = 20 } = {}) {
+  const where = { status: 'redeemed', batch: { merchantId } };
+  const [list, total] = await Promise.all([
+    prisma.voucherCode.findMany({
+      where, orderBy: { redeemedAt: 'desc' },
+      skip: (page - 1) * pageSize, take: pageSize,
+      include: { batch: { select: { name: true, faceValue: true } } },
+    }),
+    prisma.voucherCode.count({ where }),
+  ]);
   return { list, total };
 }
 
 /**
- * 管理端：获取所有代金券实例
+ * 分配代金券给用户（选中用户后调用）
+ * 在事务内调用时传入 tx
  */
-async function getAllVoucherCodes({ page = 1, pageSize = 20, status, batchId }) {
+async function distributeVoucherToUser(batchId, userId, tx = null) {
+  const db = tx || prisma;
+  
+  const voucher = await db.voucherCode.findFirst({
+    where: { batchId, status: 'unused', userId: null },
+    orderBy: { createdAt: 'asc' },
+  });
+
+  if (!voucher) {
+    throw new ApiError(400, '该批次没有可用的代金券了');
+  }
+
+  const updated = await db.voucherCode.update({
+    where: { id: voucher.id },
+    data: {
+      userId,
+      status: 'assigned',
+    },
+  });
+
+  await db.voucherBatch.update({
+    where: { id: batchId },
+    data: { distributedQty: { increment: 1 } },
+  });
+
+  return updated;
+}
+
+async function expireVouchers() {
+  const now = new Date();
+  const result = await prisma.voucherCode.updateMany({
+    where: { status: 'unused', validUntil: { lt: now } },
+    data: { status: 'expired' },
+  });
+  return result.count;
+}
+
+async function getUserVouchers(userId) {
+  return prisma.voucherCode.findMany({
+    where: { userId, status: { in: ['assigned', 'unused'] } },
+    include: { batch: { select: { name: true, faceValue: true, description: true, merchantId: true, merchant: { select: { merchantName: true } } } } },
+    orderBy: { validUntil: 'asc' },
+  });
+}
+
+async function getMyVouchers(userId, { page = 1, pageSize = 20, status } = {}) {
+  const where = { userId };
+  if (status) where.status = status;
+  const [list, total] = await Promise.all([
+    prisma.voucherCode.findMany({
+      where, orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * pageSize, take: pageSize,
+      include: { batch: { select: { name: true, faceValue: true, description: true } } },
+    }),
+    prisma.voucherCode.count({ where }),
+  ]);
+  return { list, total };
+}
+
+
+
+// Admin用别名和查询函数
+async function getAllVoucherBatches(opts = {}) {
+  return getAllBatches(opts);
+}
+
+async function getAllVoucherCodes({ page = 1, pageSize = 20, status, batchId } = {}) {
   const where = {};
   if (status) where.status = status;
   if (batchId) where.batchId = batchId;
-
   const [list, total] = await Promise.all([
     prisma.voucherCode.findMany({
       where,
@@ -433,26 +351,22 @@ async function getAllVoucherCodes({ page = 1, pageSize = 20, status, batchId }) 
       skip: (page - 1) * pageSize,
       take: pageSize,
       include: {
-        batch: { select: { id: true, name: true, faceValue: true } },
+        batch: { select: { name: true, faceValue: true } },
         user: { select: { id: true, nickname: true } },
       },
     }),
     prisma.voucherCode.count({ where }),
   ]);
-
   return { list, total };
 }
 
 module.exports = {
-  createVoucherBatch,
-  getVoucherBatches,
-  getVoucherBatchById,
-  getVoucherCodesByBatch,
-  distributeVoucherToUser,
-  redeemVoucher,
-  getVoucherByRedeemCode,
-  getRedeemHistory,
-  getMyVouchers,
+  generateRedeemCode, verifyRedeemCodeIntegrity,
+  createVoucherBatch, getVoucherBatches, getMerchantBatches, getAllBatches,
   getAllVoucherBatches,
   getAllVoucherCodes,
+  getBatchDetail, getVoucherBatchById, getVoucherCodesByBatch,
+  getAvailableQty, getBatchAvailableQuantities,
+  getVoucherByRedeemCode, queryVoucherByCode, redeemVoucher, getRedeemHistory,
+  distributeVoucherToUser, expireVouchers, getUserVouchers, getMyVouchers,
 };

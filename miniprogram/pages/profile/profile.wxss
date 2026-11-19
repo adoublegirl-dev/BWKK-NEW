@@ -1,6 +1,9 @@
 .profile-header { display: flex; flex-direction: column; align-items: center; padding: 48rpx 0 32rpx; }
 .profile-avatar { width: 128rpx; height: 128rpx; border-radius: 50%; margin-bottom: 16rpx; }
 .profile-name { font-size: 34rpx; }
+.profile-meta { display: flex; flex-direction: column; align-items: center; }
+.profile-city { font-size: 24rpx; color: #8C8C8C; margin-top: 6rpx; }
+.profile-edit-hint { font-size: 22rpx; color: #1677FF; margin-top: 8rpx; }
 .points-card { display: flex; align-items: center; justify-content: space-between; padding: 32rpx 24rpx; }
 .points-main { text-align: center; }
 .points-value { display: block; font-size: 56rpx; font-weight: 700; }

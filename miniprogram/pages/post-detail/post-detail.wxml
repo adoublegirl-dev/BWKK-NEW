@@ -1,10 +1,10 @@
 <view class="page-detail" wx:if="{{!loading}}">
   <view class="card post-info">
     <view class="poster-row">
-      <image class="avatar" src="{{post.poster.avatarUrl || '/assets/default-avatar.png'}}" mode="aspectFill" />
+      <image class="avatar" src="{{posterAvatar}}" mode="aspectFill" />
       <view class="poster-info">
-        <text class="text-bold">{{post.poster.nickname || '用户'}}</text>
-        <view class="tag tag-primary">信用{{post.poster.creditScore || 100}}</view>
+        <text class="text-bold">{{posterName}}</text>
+        <view class="tag tag-primary">信用 {{posterCredit}}</view>
       </view>
     </view>
     <view class="divider"></view>
@@ -13,6 +13,40 @@
       <view class="meta-item"><text class="text-placeholder">📍 {{post.locationName || post.address || '未选择'}}</text></view>
       <view class="meta-item"><text class="text-placeholder">⏰ 截止 {{countdown}}</text></view>
       <view class="meta-item"><text class="text-primary text-bold">💰 {{post.rewardAmount || 0}} 积分</text></view>
+    </view>
+  </view>
+
+  <!-- 加急（仅自己的帖子） -->
+  <view class="card urgent-card" wx:if="{{isOwner && post.status === 'active'}}">
+    <view class="urgent-head">
+      <text class="urgent-title">帖子加急</text>
+      <text wx:if="{{urgentStatusText}}" class="urgent-badge urgent-{{urgentStatus}}">{{urgentStatusText}}</text>
+    </view>
+
+    <view wx:if="{{urgentStatus === 'active'}}" class="urgent-body">
+      <text class="urgent-remain">剩余 {{urgentRemain}}</text>
+      <text class="urgent-desc">加急期间帖子在列表顶部高亮展示</text>
+      <view class="urgent-actions">
+        <view class="urgent-btn ghost" data-mode="extend" bindtap="onOpenUrgentSheet">追加时长</view>
+      </view>
+    </view>
+
+    <view wx:elif="{{urgentStatus === 'pending'}}" class="urgent-body">
+      <text class="urgent-desc">加急申请已提交，等待运营审核通过</text>
+    </view>
+
+    <view wx:elif="{{urgentStatus === 'rejected'}}" class="urgent-body">
+      <text class="urgent-desc urgent-reject">未通过：{{urgentRejectReason || '审核未通过'}}</text>
+      <view class="urgent-actions">
+        <view class="urgent-btn" data-mode="apply" bindtap="onOpenUrgentSheet">重新申请</view>
+      </view>
+    </view>
+
+    <view wx:else class="urgent-body">
+      <text class="urgent-desc">加急后帖子会在列表顶部高亮，更快有人接</text>
+      <view class="urgent-actions">
+        <view class="urgent-btn" data-mode="apply" bindtap="onOpenUrgentSheet">申请加急</view>
+      </view>
     </view>
   </view>
 
@@ -28,19 +62,50 @@
       <view class="sub-images" wx:if="{{item.images.length > 0}}">
         <image wx:for="{{item.images}}" wx:for-item="img" wx:key="*this" class="sub-img" src="{{img}}" mode="aspectFill" bindtap="previewImage" data-urls="{{item.images}}" data-current="{{img}}" />
       </view>
-      <button size="mini" type="primary" data-orderid="{{item.orderId}}" bindtap="onConfirm">确认选择</button>
+      <button wx:if="{{item.status !== 'selected'}}" size="mini" type="primary" data-orderid="{{item.orderId}}" bindtap="onConfirm">确认选择</button>
+      <text wx:else class="sub-selected">✓ 已选中</text>
     </view>
   </view>
 
   <!-- 底部操作栏 -->
-  <view class="bottom-bar safe-area-bottom" wx:if="{{post.status === 'active'}}">
+  <view class="bottom-bar safe-area-bottom" wx:if="{{post.status === 'active' || actionType === 'selected' || actionType === 'rejected'}}">
     <view class="order-count text-placeholder">👥 {{post.orderCount || 0}}人接单</view>
     <button wx:if="{{actionType === 'idle'}}" class="native-btn primary" bindtap="onAccept">接单</button>
     <button wx:if="{{actionType === 'accepted'}}" class="native-btn primary" bindtap="onGoSubmit">提交任务</button>
     <button wx:if="{{actionType === 'submitted'}}" class="native-btn" disabled>等待发单人确认</button>
+    <button wx:if="{{actionType === 'selected'}}" class="native-btn" disabled>✓ 已被选中</button>
+    <button wx:if="{{actionType === 'rejected'}}" class="native-btn" disabled>未被选中</button>
     <button wx:if="{{actionType === 'owner'}}" class="native-btn primary" bindtap="loadSubmissions">查看提交 ({{submissions.length}})</button>
   </view>
 </view>
 
 <view class="native-loading loading-center" wx:if="{{loading}}"><text>加载中...</text></view>
 <view class="native-empty" wx:if="{{!loading && !post}}"><text class="native-empty-text">帖子不存在</text></view>
+
+<!-- 加急时长选择 -->
+<view class="sheet-mask" wx:if="{{urgentSheetShow}}" bindtap="onCloseUrgentSheet"></view>
+<view class="sheet" wx:if="{{urgentSheetShow}}" catchtap="onSheetStop">
+  <view class="sheet-head">
+    <text class="sheet-title">{{urgentMode === 'extend' ? '追更加急时长' : '申请加急'}}</text>
+    <text class="sheet-close" bindtap="onCloseUrgentSheet">✕</text>
+  </view>
+  <text class="sheet-desc">加急期间帖子在列表顶部高亮展示，更快获得响应。</text>
+  <view class="dur-list">
+    <view
+      wx:for="{{urgentOptions}}"
+      wx:key="duration"
+      class="dur-item {{selectedDuration === item.duration ? 'selected' : ''}}"
+      data-duration="{{item.duration}}"
+      bindtap="onSelectDuration"
+    >
+      <view class="dur-left">
+        <text class="dur-label">{{item.label}}</text>
+        <text wx:if="{{item.originalCost}}" class="dur-original">原价 {{item.originalCost}} 积分</text>
+      </view>
+      <text class="dur-cost">{{item.cost}} 积分</text>
+    </view>
+  </view>
+  <view class="sheet-btn {{selectedDuration ? '' : 'disabled'}}" bindtap="onSubmitUrgent">
+    <text>{{urgentSubmitting ? '提交中...' : (urgentMode === 'extend' ? '确认追加' : '提交申请')}}</text>
+  </view>
+</view>

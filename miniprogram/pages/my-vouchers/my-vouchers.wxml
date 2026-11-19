@@ -1,0 +1,49 @@
+<view class="page-vouchers">
+  <!-- 状态切换 -->
+  <view class="tab-bar">
+    <view
+      wx:for="{{tabs}}"
+      wx:key="key"
+      class="tab-item {{currentTab === item.key ? 'active' : ''}}"
+      data-key="{{item.key}}"
+      bindtap="onTabChange"
+    >{{item.label}}</view>
+  </view>
+
+  <view class="list">
+    <view class="voucher-card {{item.status !== 'unused' ? 'inactive' : ''}}" wx:for="{{list}}" wx:key="id">
+      <view class="voucher-left">
+        <view class="voucher-value">
+          <text class="value-num">{{item.faceValue}}</text>
+          <text class="value-unit">积分</text>
+        </view>
+        <text class="voucher-batch">{{item.batchName}}</text>
+      </view>
+      <view class="voucher-right">
+        <view class="code-row">
+          <text class="voucher-code">{{item.redeemCode}}</text>
+          <text
+            wx:if="{{item.status === 'unused'}}"
+            class="copy-btn"
+            data-code="{{item.redeemCode}}"
+            catchtap="onCopyCode"
+          >复制</text>
+        </view>
+        <text class="voucher-expire">{{item.validText}}</text>
+        <text wx:if="{{item.redeemedText}}" class="voucher-redeemed">{{item.redeemedText}}</text>
+        <text class="voucher-status {{item.status}}">{{item.statusText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="native-loading" wx:if="{{loading}}"><text>加载中...</text></view>
+  <view class="native-empty" wx:elif="{{initialized && list.length === 0}}">
+    <text class="native-empty-text">这里还没有代金券</text>
+    <view class="empty-btn" bindtap="onGoShop"><text>去商城兑换</text></view>
+  </view>
+  <view class="list-end" wx:elif="{{list.length > 0 && !hasMore}}"><text>没有更多了</text></view>
+
+  <view class="tip" wx:if="{{currentTab === 'unused' && list.length > 0}}">
+    <text>到店后出示兑换码，由商家核销</text>
+  </view>
+</view>

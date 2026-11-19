@@ -1,0 +1,81 @@
+<view class="page-detail">
+  <block wx:if="{{product}}">
+    <!-- 图片轮播 -->
+    <swiper
+      wx:if="{{images.length}}"
+      class="banner"
+      indicator-dots="{{images.length > 1}}"
+      indicator-color="rgba(255,255,255,0.5)"
+      indicator-active-color="#FFFFFF"
+      circular
+      autoplay="{{images.length > 1}}"
+      interval="4000"
+    >
+      <swiper-item wx:for="{{images}}" wx:key="*this">
+        <image
+          class="banner-img"
+          src="{{item}}"
+          mode="aspectFill"
+          data-src="{{item}}"
+          bindtap="onPreviewImage"
+        />
+      </swiper-item>
+    </swiper>
+    <view wx:else class="banner banner-empty"><text>🎁</text></view>
+
+    <!-- 主信息 -->
+    <view class="card main-card">
+      <view class="price-row">
+        <text class="price-num">{{product.pointsPrice}}</text>
+        <text class="price-unit">积分</text>
+      </view>
+      <text class="title">{{product.name}}</text>
+      <view class="tag-row" wx:if="{{product.category}}">
+        <text class="tag tag-primary">{{product.category.name}}</text>
+      </view>
+    </view>
+
+    <!-- 兑换信息 -->
+    <view class="card info-card">
+      <view class="info-line">
+        <text class="info-label">剩余数量</text>
+        <text class="info-value">{{product.remainingCount}} 件</text>
+      </view>
+      <view class="info-line">
+        <text class="info-label">已兑换</text>
+        <text class="info-value">{{product.exchangedCount}} 件</text>
+      </view>
+      <view class="info-line" wx:if="{{validText}}">
+        <text class="info-label">可兑日期</text>
+        <text class="info-value">{{validText}}</text>
+      </view>
+      <view class="info-line" wx:if="{{locationText}}">
+        <text class="info-label">适用地区</text>
+        <text class="info-value">{{locationText}}</text>
+      </view>
+    </view>
+
+    <!-- 商品描述 -->
+    <view class="card desc-card" wx:if="{{product.description}}">
+      <text class="section-title">商品描述</text>
+      <text class="desc-text">{{product.description}}</text>
+    </view>
+
+    <view class="bottom-placeholder"></view>
+
+    <!-- 底部操作栏 -->
+    <view class="bottom-bar">
+      <view class="my-points">
+        <text class="my-points-label">可用积分</text>
+        <text class="my-points-num">{{availablePoints}}</text>
+      </view>
+      <view class="exchange-btn {{canExchange ? 'active' : 'disabled'}}" bindtap="onExchange">
+        <text>{{exchanging ? '兑换中...' : btnText}}</text>
+      </view>
+    </view>
+  </block>
+
+  <view wx:else class="native-loading">
+    <text>{{loading ? '加载中...' : '商品不见了'}}</text>
+  </view>
+</view>

@@ -12,6 +12,7 @@ const routes = [
     component: () => import('../layout/AdminLayout.vue'),
     redirect: '/dashboard',
     children: [
+      // ========== 管理员功能 ==========
       {
         path: 'dashboard',
         name: 'Dashboard',
@@ -92,6 +93,18 @@ const routes = [
         meta: { title: '代金券管理', icon: 'Ticket' },
       },
       {
+        path: 'recharge',
+        name: 'Recharge',
+        component: () => import('../views/points/Recharge.vue'),
+        meta: { title: '积分充值', icon: 'Coin' }
+      },
+      {
+        path: 'recharge-logs',
+        name: 'RechargeLogs',
+        component: () => import('../views/points/RechargeLog.vue'),
+        meta: { title: '充值记录', hidden: true }
+      },
+      {
         path: 'points-adjust',
         name: 'PointsAdjust',
         component: () => import('../views/points/PointsAdjust.vue'),
@@ -103,6 +116,31 @@ const routes = [
         component: () => import('../views/merchant/MerchantList.vue'),
         meta: { title: '商家管理', icon: 'Shop' },
       },
+      // ========== 运维管理员功能 ==========
+      {
+        path: 'operator/dashboard',
+        name: 'OperatorDashboard',
+        component: () => import('../views/operator/Dashboard.vue'),
+        meta: { title: '运维概览', icon: 'Monitor', role: 'operator' },
+      },
+      {
+        path: 'operator/logs',
+        name: 'OperatorLogs',
+        component: () => import('../views/operator/Logs.vue'),
+        meta: { title: '运维日志', icon: 'List', role: 'operator' },
+      },
+      {
+        path: 'operator/rotation-review',
+        name: 'RotationReview',
+        component: () => import('../views/operator/RotationReview.vue'),
+        meta: { title: '轮播审核', icon: 'Pictures', role: 'operator' },
+      },
+      {
+        path: 'operator/urgent-review',
+        name: 'UrgentReview',
+        component: () => import('../views/operator/UrgentReview.vue'),
+        meta: { title: '加急审核', icon: 'Lightning', role: 'operator' },
+      },
     ],
   },
 ]
@@ -112,13 +150,15 @@ const router = createRouter({
   routes,
 })
 
-// 路由守卫
+// 路由守卫 - 同时检查admin_token和operator_token
 router.beforeEach((to, from, next) => {
   document.title = to.meta.title ? `${to.meta.title} - 帮我看看管理后台` : '帮我看看管理后台'
-  const token = localStorage.getItem('admin_token')
-  if (to.path !== '/login' && !token) {
+  const adminToken = localStorage.getItem('admin_token')
+  const operatorToken = localStorage.getItem('operator_token')
+  const hasToken = adminToken || operatorToken
+  if (to.path !== '/login' && !hasToken) {
     next('/login')
-  } else if (to.path === '/login' && token) {
+  } else if (to.path === '/login' && hasToken) {
     next('/dashboard')
   } else {
     next()

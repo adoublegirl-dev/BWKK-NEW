@@ -209,12 +209,38 @@ async function createPost(req, res, next) {
   }
 }
 
+
+async function getBatchAvailableQuantities(req, res, next) {
+  try {
+    const merchantId = req.merchant?.id || req.user?.id;
+    const result = await voucherService.getBatchAvailableQuantities(merchantId);
+    success(res, result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+
+
+// ========== 帖子统计 ==========
+
+async function getPostStats(req, res, next) {
+  try {
+    const merchantId = req.merchant?.id || req.user?.id;
+    const data = await merchantService.getMerchantPostStats(merchantId);
+    success(res, data);
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   login,
   getProfile,
   updateProfile,
   createVoucherBatch,
   getVoucherBatches,
+  getBatchAvailableQuantities,
   getVoucherBatchDetail,
   getVoucherBatchCodes,
   redeemVoucher,
@@ -223,4 +249,6 @@ module.exports = {
   getPosts,
   getPostDetail,
   createPost,
+  getPostStats,
 };
+

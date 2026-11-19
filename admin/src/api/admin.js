@@ -64,3 +64,7 @@ export const deleteProduct = (id) => request.delete(`/products/${id}`)
 // 代金券管理
 export const getVoucherBatches = (params) => request.get('/voucher-batches', { params })
 export const getVoucherCodes = (params) => request.get('/voucher-codes', { params })
+
+// 积分充值
+export const rechargeUserPoints = (data) => request.post('/points/recharge', data)
+export const getRechargeLogs = (params) => request.get('/points/recharge-logs', { params })

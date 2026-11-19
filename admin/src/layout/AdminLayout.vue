@@ -3,7 +3,7 @@
     <!-- 侧边栏 -->
     <el-aside :width="isCollapse ? '64px' : '220px'" class="aside">
       <div class="logo">
-        <span v-if="!isCollapse">📋 帮我看看</span>
+        <span v-if="!isCollapse">{{ logoText }}</span>
         <span v-else>📋</span>
       </div>
       <el-menu
@@ -16,7 +16,7 @@
         class="side-menu"
       >
         <el-menu-item
-          v-for="item in menuItems"
+          v-for="item in filteredMenuItems"
           :key="item.path"
           :index="item.path"
         >
@@ -41,9 +41,9 @@
           </el-breadcrumb>
         </div>
         <div class="header-right">
-          <span class="admin-name">{{ adminStore.adminInfo?.username }}</span>
+          <span class="admin-name">{{ currentUserName }}</span>
           <el-dropdown @command="handleCommand">
-            <el-avatar :size="32" class="admin-avatar">管</el-avatar>
+            <el-avatar :size="32" class="admin-avatar">{{ currentUserAvatar }}</el-avatar>
             <template #dropdown>
               <el-dropdown-menu>
                 <el-dropdown-item command="logout">退出登录</el-dropdown-item>
@@ -65,22 +65,44 @@
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAdminStore } from '../stores/admin'
+import { useOperatorStore } from '../stores/operator'
 
 const route = useRoute()
 const router = useRouter()
 const adminStore = useAdminStore()
+const operatorStore = useOperatorStore()
 const isCollapse = ref(false)
+
+// 判断当前登录角色
+const isOperator = computed(() => !!operatorStore.isLoggedIn)
+const isAdmin = computed(() => !!adminStore.isLoggedIn)
 
 const activeMenu = computed(() => {
   const path = route.path
-  // 详情页高亮对应列表页
   if (path.startsWith('/users')) return '/users'
   if (path.startsWith('/posts')) return '/posts'
   if (path.startsWith('/orders')) return '/orders'
+  if (path.startsWith('/operator')) return path
   return path
 })
 
-const menuItems = [
+const logoText = computed(() => {
+  if (isOperator.value) return '🔧 运维管理'
+  return '📋 帮我看看'
+})
+
+const currentUserName = computed(() => {
+  if (isOperator.value) return operatorStore.operatorInfo?.username || '运维'
+  return adminStore.adminInfo?.username || '管理员'
+})
+
+const currentUserAvatar = computed(() => {
+  if (isOperator.value) return '运'
+  return '管'
+})
+
+// 管理员菜单
+const adminMenuItems = [
   { path: '/dashboard', title: '数据概览', icon: 'Odometer' },
   { path: '/users', title: '用户管理', icon: 'User' },
   { path: '/posts', title: '帖子管理', icon: 'Document' },
@@ -89,15 +111,34 @@ const menuItems = [
   { path: '/products', title: '商品管理', icon: 'Goods' },
   { path: '/vouchers', title: '代金券管理', icon: 'Ticket' },
   { path: '/points-adjust', title: '积分调整', icon: 'Coin' },
+  { path: '/recharge', title: '积分充值', icon: 'Wallet' },
   { path: '/merchants', title: '商家管理', icon: 'Shop' },
   { path: '/transactions', title: '交易记录', icon: 'Money' },
   { path: '/credit-records', title: '信用记录', icon: 'Trophy' },
   { path: '/logs', title: '操作日志', icon: 'Notebook' },
 ]
 
+// 运维管理员菜单
+const operatorMenuItems = [
+  { path: '/operator/dashboard', title: '运维概览', icon: 'Monitor' },
+  { path: '/operator/rotation-review', title: '轮播审核', icon: 'Pictures' },
+  { path: '/operator/urgent-review', title: '加急审核', icon: 'Lightning' },
+  { path: '/operator/logs', title: '运维日志', icon: 'List' },
+]
+
+const filteredMenuItems = computed(() => {
+  if (isOperator.value) return operatorMenuItems
+  // 管理员拥有全部权限（包括运维功能）
+  return [...adminMenuItems, ...operatorMenuItems]
+})
+
 function handleCommand(cmd) {
   if (cmd === 'logout') {
-    adminStore.logout()
+    if (isOperator.value) {
+      operatorStore.logout()
+    } else {
+      adminStore.logout()
+    }
     router.push('/login')
   }
 }

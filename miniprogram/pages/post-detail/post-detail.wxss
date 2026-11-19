@@ -14,3 +14,197 @@
 .sub-img { width: 160rpx; height: 160rpx; border-radius: 8rpx; }
 .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; background: #FFF; padding: 16rpx 24rpx; box-shadow: 0 -2rpx 12rpx rgba(0,0,0,0.06); }
 .loading-center { padding: 200rpx 0; text-align: center; }
+
+/* ========== 加急区 ========== */
+.urgent-card {
+  margin-top: 16rpx;
+}
+
+.urgent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.urgent-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #262626;
+}
+
+.urgent-badge {
+  font-size: 22rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 8rpx;
+}
+
+.urgent-pending {
+  color: #FAAD14;
+  background-color: #FFFBE6;
+}
+
+.urgent-active {
+  color: #F5222D;
+  background-color: #FFF2F0;
+}
+
+.urgent-rejected {
+  color: #8C8C8C;
+  background-color: #F5F5F5;
+}
+
+.urgent-body {
+  margin-top: 16rpx;
+}
+
+.urgent-remain {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #F5222D;
+}
+
+.urgent-desc {
+  display: block;
+  font-size: 24rpx;
+  color: #8C8C8C;
+  margin-top: 8rpx;
+  line-height: 1.6;
+}
+
+.urgent-reject {
+  color: #F5222D;
+}
+
+.urgent-actions {
+  display: flex;
+  margin-top: 20rpx;
+}
+
+.urgent-btn {
+  padding: 14rpx 40rpx;
+  border-radius: 36rpx;
+  background-color: #1677FF;
+  color: #FFFFFF;
+  font-size: 26rpx;
+}
+
+.urgent-btn.ghost {
+  background-color: #F0F7FF;
+  color: #1677FF;
+}
+
+/* ========== 时长选择弹层 ========== */
+.sheet-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.45);
+  z-index: 900;
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #FFFFFF;
+  border-radius: 24rpx 24rpx 0 0;
+  padding: 32rpx 24rpx calc(32rpx + env(safe-area-inset-bottom));
+  z-index: 901;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sheet-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #262626;
+}
+
+.sheet-close {
+  font-size: 32rpx;
+  color: #BFBFBF;
+  padding: 0 8rpx;
+}
+
+.sheet-desc {
+  display: block;
+  font-size: 24rpx;
+  color: #8C8C8C;
+  margin-top: 12rpx;
+  line-height: 1.6;
+}
+
+.dur-list {
+  margin-top: 24rpx;
+}
+
+.dur-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 26rpx 24rpx;
+  margin-bottom: 12rpx;
+  border: 2rpx solid #F0F0F0;
+  border-radius: 14rpx;
+}
+
+.dur-item.selected {
+  border-color: #1677FF;
+  background-color: #F0F7FF;
+}
+
+.dur-left {
+  display: flex;
+  flex-direction: column;
+}
+
+.dur-label {
+  font-size: 28rpx;
+  color: #262626;
+  font-weight: 500;
+}
+
+.dur-original {
+  font-size: 22rpx;
+  color: #BFBFBF;
+  text-decoration: line-through;
+  margin-top: 4rpx;
+}
+
+.dur-cost {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #FF6034;
+}
+
+.sheet-btn {
+  margin-top: 24rpx;
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 44rpx;
+  background-color: #1677FF;
+  color: #FFFFFF;
+  font-size: 30rpx;
+  font-weight: 500;
+}
+
+.sheet-btn.disabled {
+  background-color: #A8C8FF;
+}
+
+/* ========== 提交列表补充 ========== */
+.sub-selected {
+  font-size: 24rpx;
+  color: #52C41A;
+  font-weight: 500;
+}

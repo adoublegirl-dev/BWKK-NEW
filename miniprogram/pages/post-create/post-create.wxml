@@ -1,5 +1,20 @@
 <view class="page-create">
   <view class="card">
+    <view class="label-row">
+      <text class="label text-bold">标题</text>
+      <text class="text-placeholder" style="font-size:22rpx">选填，不填则显示“帮我看看”</text>
+    </view>
+    <input
+      class="native-input"
+      value="{{title}}"
+      placeholder="一句话说清要帮什么，比如：看下店门开没开"
+      placeholder-class="input-placeholder"
+      maxlength="30"
+      bindinput="onTitleInput"
+    />
+  </view>
+
+  <view class="card">
     <text class="label text-bold">地点</text>
     <view class="location-picker" bindtap="onChooseLocation">
       <text wx:if="{{locationName}}" class="text-primary">{{locationName}}</text>

@@ -48,3 +48,47 @@ request.interceptors.response.use(
 )
 
 export default request
+
+// ========== 运维API客户端 ==========
+const operatorRequest = axios.create({
+  baseURL: '/api/operator',
+  timeout: 15000,
+})
+
+operatorRequest.interceptors.request.use(
+  (config) => {
+    // 优先用 operator_token，没有则用 admin_token（管理员兼容）
+    const token = localStorage.getItem('operator_token')
+    const adminToken = localStorage.getItem('admin_token')
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+    } else if (adminToken) {
+      config.headers.Authorization = `Bearer ${adminToken}`
+    }
+    return config
+  },
+  (error) => Promise.reject(error)
+)
+
+operatorRequest.interceptors.response.use(
+  (response) => {
+    const res = response.data
+    if (res.code >= 200 && res.code < 300) {
+      return res
+    }
+    ElMessage.error(res.message || '请求失败')
+    return Promise.reject(new Error(res.message || '请求失败'))
+  },
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem('operator_token')
+      localStorage.removeItem('operator_info')
+      router.push('/login')
+    } else {
+      ElMessage.error(error.message || '网络错误')
+    }
+    return Promise.reject(error)
+  }
+)
+
+export { operatorRequest }

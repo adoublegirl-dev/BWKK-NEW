@@ -597,6 +597,35 @@ async function changePassword(req, res, next) {
   }
 }
 
+
+// ========== 积分充值 ==========
+
+async function rechargeUserPoints(req, res, next) {
+  try {
+    const { userId, points, paymentAmount, paymentMethod, paymentRef, remark } = req.body;
+    if (!userId || !points || points <= 0) {
+      return res.status(400).json({ code: 400, message: '请提供有效的用户ID和充值积分数' });
+    }
+    const data = await service.rechargeUserPoints(
+      req.admin.id, userId, parseInt(points),
+      parseFloat(paymentAmount) || 0, paymentMethod || 'other',
+      paymentRef || '', remark || ''
+    );
+    success(res, data, '充值成功');
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getRechargeLogs(req, res, next) {
+  try {
+    const data = await service.getRechargeLogs(req.query);
+    success(res, data);
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   login,
   dashboard,
@@ -608,6 +637,8 @@ module.exports = {
   adjustUserCredit,
   updateUserRole,
   adjustAllPoints,
+  rechargeUserPoints,
+  getRechargeLogs,
   getPointsAdjustmentLogs,
   getMerchants,
   getPosts,

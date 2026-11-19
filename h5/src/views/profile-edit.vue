@@ -74,6 +74,7 @@ import { useRouter } from 'vue-router'
 import { showToast, showSuccessToast, showFailToast } from 'vant'
 import { useAuthStore } from '@/stores/auth'
 import { getProfile, updateProfile, uploadAvatar } from '@/api/user'
+import { compressAvatarImage } from '@/utils/compressImage'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -88,7 +89,6 @@ const form = ref({
 const saving = ref(false)
 const avatarInput = ref(null)
 
-// 头像显示（有URL显示URL，否则显示默认）
 const avatarDisplay = computed(() => {
   return form.value.avatarUrl || 'https://img.yzcdn.cn/vant/cat.jpeg'
 })
@@ -105,35 +105,33 @@ onMounted(async () => {
   }
 })
 
-// 选择头像
 const chooseAvatar = () => {
   avatarInput.value?.click()
 }
 
-// 头像变更
 const onAvatarChange = async (event) => {
   const file = event.target.files?.[0]
   if (!file) return
 
-  // 检查文件大小（2MB）
-  if (file.size > 2 * 1024 * 1024) {
-    showFailToast('图片大小不能超过2MB')
+  // 放宽前端限制到5MB（压缩后会自动降到很小）
+  if (file.size > 5 * 1024 * 1024) {
+    showFailToast('图片大小不能超过5MB')
     return
   }
 
   try {
-    const res = await uploadAvatar(file)
+    // 先压缩头像，再上传
+    const compressedFile = await compressAvatarImage(file)
+    const res = await uploadAvatar(compressedFile)
     form.value.avatarUrl = res.url
     showSuccessToast('头像上传成功')
   } catch (error) {
     showFailToast(error.message || '头像上传失败')
   }
 
-  // 清空 input 以允许重复选择同一文件
   event.target.value = ''
 }
 
-// 保存修改
 const handleSave = async () => {
   saving.value = true
 
@@ -143,14 +141,12 @@ const handleSave = async () => {
       city: form.value.city,
     }
 
-    // 只有头像URL是本地上传路径时才提交
     if (form.value.avatarUrl && form.value.avatarUrl.startsWith('/uploads/')) {
       data.avatarUrl = form.value.avatarUrl
     }
 
     const res = await updateProfile(data)
 
-    // 更新 store 中的用户信息
     authStore.updateUserInfo({
       nickname: res.nickname,
       avatarUrl: res.avatarUrl,
@@ -202,7 +198,7 @@ const handleSave = async () => {
   padding: 0 16px;
 }
 
-::deep(.van-cell-group--inset) {
+:::deep(.van-cell-group--inset) {
   border-radius: 12px;
   overflow: hidden;
 }

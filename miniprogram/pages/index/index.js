@@ -1,6 +1,9 @@
 const app = getApp();
 const postApi = require('../../services/post');
+const rotationApi = require('../../services/rotation');
+const urgentApi = require('../../services/urgent');
 const { getCurrentLocation, chooseLocation, getDistance, formatDistance } = require('../../utils/location');
+const { resolveImage } = require('../../utils/image');
 
 Page({
   data: {
@@ -15,10 +18,63 @@ Page({
     countdownMap: {},
     latitude: null,
     longitude: null,
+    ads: [],
+    urgentMap: {},
   },
 
   onLoad() {
     this.initLocation();
+    this.loadAds();
+    this.markUrgent();
+  },
+
+  /** 标记列表中的加急帖（列表接口不含加急字段，单独取一份） */
+  markUrgent() {
+    urgentApi.getActivePosts()
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : [];
+        const urgentMap = {};
+        list.forEach((p) => { urgentMap[p.id] = true; });
+        this.setData({ urgentMap });
+      })
+      .catch(() => {});
+  },
+
+  /** 首页轮播广告（公开接口，失败不阻塞首页） */
+  loadAds() {
+    rotationApi.getActive()
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : [];
+        const ads = list.map((a) => ({
+          ...a,
+          cover: resolveImage(a.imageUrl),
+        }));
+        this.setData({ ads });
+      })
+      .catch(() => {});
+  },
+
+  onAdTap(e) {
+    const idx = e.currentTarget.dataset.index;
+    const ad = this.data.ads[idx];
+    if (!ad) return;
+
+    rotationApi.recordClick(ad.id);
+
+    if (ad.linkPostId) {
+      wx.navigateTo({ url: `/pages/post-detail/post-detail?id=${ad.linkPostId}` });
+      return;
+    }
+    if (ad.linkUrl) {
+      wx.setClipboardData({
+        data: ad.linkUrl,
+        success: () => wx.showToast({ title: '链接已复制', icon: 'none' }),
+      });
+      return;
+    }
+    // 无关联内容时进推广详情，广告对象走全局变量传递，避开 URL 长度限制
+    app.globalData.currentAd = ad;
+    wx.navigateTo({ url: `/pages/rotation-detail/rotation-detail?id=${ad.id}` });
   },
 
   onShow() {
@@ -51,9 +107,26 @@ Page({
     });
   },
 
+  /** 搜索：弹输入框，空内容则清空关键词 */
+  onSearch() {
+    wx.showModal({
+      title: '搜索需求',
+      editable: true,
+      placeholderText: '输入关键词，如：药店、地铁',
+      content: this.data.keyword || '',
+      success: (r) => {
+        if (!r.confirm) return;
+        const kw = (r.content || '').trim();
+        this.setData({ keyword: kw });
+        this.loadPosts();
+      },
+    });
+  },
+
   loadPosts() {
     this.setData({ loading: true });
     const params = { page: 1, pageSize: this.data.pageSize, sort: this.data.currentSort };
+    if (this.data.keyword) params.keyword = this.data.keyword;
     const city = this.data.city;
     if (city && !['当前位置', '定位中', '定位中...'].includes(city)) {
       params.city = city;
@@ -74,6 +147,7 @@ Page({
     const nextPage = this.data.page + 1;
     this.setData({ loading: true });
     const params = { page: nextPage, pageSize: this.data.pageSize, sort: this.data.currentSort };
+    if (this.data.keyword) params.keyword = this.data.keyword;
     const city = this.data.city;
     if (city && !['当前位置', '定位中', '定位中...'].includes(city)) {
       params.city = city;

@@ -17,15 +17,15 @@ App({
     },
 
     // API 基础地址
-    baseUrl: 'http://localhost:5080/api',
+    baseUrl: 'https://bwkk.zhaguzhagu.com/api',
   },
 
   onLaunch() {
     // 检查登录状态（同步读Storage）
     this.checkLogin();
 
-    // 如果没有token，提前静默登录，避免页面请求时才登录导致超时
-    if (!this.globalData.token) {
+    // 没有 token，或拿到了 token 但缺 userId（旧版本没存下来），都重新登录一次
+    if (!this.globalData.token || !this.globalData.userId) {
       this.login().catch((err) => {
         console.warn('[app] 静默登录失败:', err);
       });
@@ -42,7 +42,8 @@ App({
     const token = wx.getStorageSync('token');
     if (token) {
       this.globalData.token = token;
-      this.globalData.userId = wx.getStorageSync('userId');
+      this.globalData.userId = wx.getStorageSync('userId') || '';
+      this.globalData.userInfo = wx.getStorageSync('userInfo') || null;
     }
   },
 
@@ -106,12 +107,19 @@ App({
             success: (res) => {
               this._loginPromise = null;
               if (res.data.code === 200) {
-                const { token, userId, userInfo } = res.data.data;
+                const payload = res.data.data || {};
+                const token = payload.token;
+                const userInfo = payload.userInfo || null;
+                // 后端登录接口只返回 { token, userInfo }，用户 ID 在 userInfo.id 里
+                const userId = payload.userId || (userInfo && userInfo.id) || '';
+
                 this.globalData.token = token;
                 this.globalData.userId = userId;
                 this.globalData.userInfo = userInfo;
+
                 wx.setStorageSync('token', token);
                 wx.setStorageSync('userId', userId);
+                wx.setStorageSync('userInfo', userInfo);
                 resolve(userInfo);
               } else {
                 reject(new Error(res.data.message));

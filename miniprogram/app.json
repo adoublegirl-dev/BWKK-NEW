@@ -7,9 +7,16 @@
     "pages/my-posts/my-posts",
     "pages/my-orders/my-orders",
     "pages/profile/profile",
+    "pages/profile-edit/profile-edit",
+    "pages/merchant-home/merchant-home",
+    "pages/merchant-redeem/merchant-redeem",
+    "pages/rotation-detail/rotation-detail",
     "pages/credit/credit",
     "pages/points/points",
-    "pages/shop/shop"
+    "pages/shop/shop",
+    "pages/shop-detail/shop-detail",
+    "pages/my-exchanges/my-exchanges",
+    "pages/my-vouchers/my-vouchers"
   ],
   "window": {
     "navigationBarBackgroundColor": "#1677FF",

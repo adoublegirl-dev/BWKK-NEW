@@ -32,6 +32,8 @@ import {
   GridItem,
   ActionSheet,
   ShareSheet,
+  Swipe,
+  SwipeItem,
   SwipeCell,
   Stepper,
   NoticeBar,
@@ -52,7 +54,7 @@ const components = [
   Icon, Toast, Dialog, Field, Form, List, PullRefresh,
   Card, Tag, Image, Uploader, Popup, Picker, Search,
   Loading, Empty, Divider, Grid, GridItem, ActionSheet,
-  ShareSheet, SwipeCell, Stepper, NoticeBar, Collapse, CollapseItem,
+  ShareSheet, Swipe, SwipeItem, SwipeCell, Stepper, NoticeBar, Collapse, CollapseItem,
   Tabs, Tab
 ]
 

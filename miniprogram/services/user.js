@@ -17,9 +17,55 @@ const userApi = {
 
   /**
    * 更新个人信息
-   * @param {Object} data - { nickname, avatarUrl }
+   * @param {Object} data - { nickname, avatarUrl, city, bio }
    */
   updateProfile: (data) => put('/users/profile', data),
+
+  /**
+   * 上传图片到服务器，返回 { url }
+   * @param {string} filePath - 本地临时文件路径
+   * @returns {Promise<{url: string}>}
+   */
+  uploadImage: (filePath) => {
+    const app = getApp();
+    const doUpload = () => new Promise((resolve, reject) => {
+      wx.uploadFile({
+        url: app.globalData.baseUrl + '/upload/image',
+        filePath,
+        name: 'image',
+        header: {
+          Authorization: 'Bearer ' + app.globalData.token,
+        },
+        success: (res) => {
+          let body = null;
+          try {
+            body = JSON.parse(res.data);
+          } catch (e) {
+            reject(new Error('上传返回格式异常'));
+            return;
+          }
+          if (body && body.code === 200 && body.data && body.data.url) {
+            resolve(body.data);
+          } else {
+            reject(new Error((body && body.message) || '图片上传失败'));
+          }
+        },
+        fail: (err) => reject(new Error((err && err.errMsg) || '图片上传失败')),
+      });
+    });
+
+    if (!app.globalData.token) {
+      return app.login().then(doUpload);
+    }
+    return doUpload();
+  },
+
+  /**
+   * 上传头像（与 uploadImage 同一接口，语义化别名）
+   * @param {string} filePath - 本地临时文件路径
+   * @returns {Promise<{url: string}>}
+   */
+  uploadAvatar: (filePath) => userApi.uploadImage(filePath),
 };
 
 module.exports = userApi;

@@ -24,7 +24,12 @@ export const getExchangeRecords = (params) => {
 
 // 获取我的代金券列表
 export const getMyVouchers = (params) => {
-  return request.get('/shop/vouchers', { params })
+  return request.get('/shop/my-vouchers', { params })
+}
+
+// 查询代金券状态（用户端，轮询核销状态用）
+export const getVoucherStatus = (redeemCode) => {
+  return request.get(`/shop/voucher/${redeemCode}`)
 }
 
 // ========== 商家H5轻量入口 ==========
@@ -37,6 +42,11 @@ export const getMerchantProfile = () => {
 // 获取商家代金券批次
 export const getMerchantBatches = (params) => {
   return request.get('/merchant/voucher-batches', { params })
+}
+
+// 查询兑换码详情（扫码核销用）
+export const queryVoucherByCode = (redeemCode) => {
+  return request.get(`/merchant/vouchers/${redeemCode}/detail`)
 }
 
 // 核销代金券

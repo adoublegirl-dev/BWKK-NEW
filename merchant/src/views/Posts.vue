@@ -56,6 +56,7 @@
               </el-select>
             </el-form-item>
           </el-col>
+
         </el-row>
         <!-- 代金券批次选择（奖励类型为代金券时显示） -->
         <el-row v-if="createForm.rewardType === 'voucher'" :gutter="20">
@@ -151,7 +152,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { getMerchantPosts, getMerchantPostDetail, createMerchantPost, getVoucherBatches } from '../api/merchant'
+import { getMerchantPosts, getMerchantPostDetail, createMerchantPost, getVoucherBatches, getVoucherBatchesAvailableQuantities } from '../api/merchant'
 
 const loading = ref(false)
 const posts = ref([])
@@ -213,7 +214,38 @@ const createRules = {
 async function loadVoucherBatches() {
   try {
     const res = await getVoucherBatches({ pageSize: 100 })
-    voucherBatches.value = (res.data?.list || res.data || []).filter(b => b.remainingQty > 0)
+    // API 返回格式: { code, data: [...], pagination } 或 { code, data: { list: [...] } }
+    let batches = []
+    if (Array.isArray(res.data)) {
+      batches = res.data
+    } else if (res.data?.list) {
+      batches = res.data.list
+    } else if (res.pagination?.data) {
+      batches = res.pagination.data
+    }
+    batches = batches.filter(b => b.status === 'active')
+
+    // 获取可用数量
+    try {
+      const availRes = await getVoucherBatchesAvailableQuantities()
+      const availList = Array.isArray(availRes.data) ? availRes.data : (availRes.data?.list || [])
+      const availMap = {}
+      for (const item of availList) {
+        availMap[item.batchId] = item.availableQty
+      }
+      voucherBatches.value = batches.map(b => ({
+        ...b,
+        availableQty: availMap[b.id] !== undefined ? availMap[b.id] : b.remainingQty,
+        displayLabel: b.name + ' (可用: ' + (availMap[b.id] !== undefined ? availMap[b.id] : b.remainingQty) + '/' + b.totalQuantity + ')'
+      })).filter(b => b.availableQty > 0)
+    } catch (e2) {
+      console.error('获取可用数量失败', e2)
+      voucherBatches.value = batches.filter(b => b.remainingQty > 0).map(b => ({
+        ...b,
+        availableQty: b.remainingQty,
+        displayLabel: b.name + ' (可用: ' + b.remainingQty + '/' + b.totalQuantity + ')'
+      }))
+    }
   } catch (e) {
     console.error('加载代金券批次失败', e)
   }
@@ -265,8 +297,8 @@ async function loadPosts() {
   loading.value = true
   try {
     const res = await getMerchantPosts({ page: page.value, pageSize: pageSize.value })
-    posts.value = res.data?.list || res.data || []
-    total.value = res.data?.total || 0
+    posts.value = Array.isArray(res.data) ? res.data : (res.data?.list || [])
+    total.value = res.pagination?.total || res.data?.total || 0
   } catch (e) {
     ElMessage.error('加载帖子失败')
   } finally {
@@ -275,6 +307,7 @@ async function loadPosts() {
 }
 
 async function onCreatePost() {
+  if (!createFormRef.value) return
   try {
     await createFormRef.value.validate()
   } catch { return }
@@ -323,7 +356,11 @@ function onPageChange(p) {
   loadPosts()
 }
 
-onMounted(() => loadPosts())
+
+onMounted(() => {
+  loadPosts()
+})
+
 </script>
 
 <style scoped>

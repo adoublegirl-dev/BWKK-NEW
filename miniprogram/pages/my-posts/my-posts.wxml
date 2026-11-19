@@ -13,7 +13,7 @@
       <text class="text-secondary text-ellipsis-2" style="display:block;margin-top:8rpx">{{item.description}}</text>
       <view class="flex justify-between" style="margin-top:12rpx">
         <text class="text-placeholder">👥 {{item.orderCount || 0}}人接单</text>
-        <view class="tag tag-primary">{{item.status === 'active' ? '进行中' : item.status === 'completed' ? '已完成' : '已超时'}}</view>
+        <view class="tag tag-primary">{{item.status === 'active' ? '进行中' : item.status === 'completed' ? '已完成' : item.status === 'cancelled' ? '已取消' : '已超时'}}</view>
       </view>
     </view>
   </view>

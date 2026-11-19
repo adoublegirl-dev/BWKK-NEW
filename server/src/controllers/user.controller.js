@@ -2,6 +2,7 @@
  * 用户控制器
  */
 const prisma = require('../config/database');
+const contentSecurity = require('../services/content-security.service');
 const { ApiError, success } = require('../utils/response');
 
 /**
@@ -93,8 +94,17 @@ const getProfile = async (req, res, next) => {
  */
 const updateProfile = async (req, res, next) => {
   try {
-    const { nickname, avatarUrl, city } = req.body;
+    const { nickname, avatarUrl, city, bio } = req.body;
     const updateData = {};
+  // 内容安全审核
+  const textToCheck = [nickname, bio].filter(Boolean).join(' ');
+  if (textToCheck.length > 0) {
+    const moderation = await contentSecurity.moderateText(textToCheck, { userId: req.user.id });
+    if (!moderation.pass) {
+      return next(new ApiError(400, moderation.reason || '内容包含违规信息'));
+    }
+  }
+
 
     // 昵称处理：防注入清洗 + 长度限制
     if (nickname !== undefined) {

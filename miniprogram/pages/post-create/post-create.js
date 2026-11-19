@@ -5,6 +5,7 @@ const app = getApp();
 
 Page({
   data: {
+    title: '',
     description: '',
     location: null,
     locationName: '',
@@ -35,6 +36,7 @@ Page({
     }).catch(() => {});
   },
 
+  onTitleInput(e) { this.setData({ title: e.detail.value }); },
   onDescInput(e) { this.setData({ description: e.detail.value }); },
   onRewardInput(e) {
     let val = parseInt(e.detail.value) || 0;
@@ -70,6 +72,7 @@ Page({
     this.setData({ submitting: true });
     // 字段映射：前端字段 → 后端字段
     const payload = {
+      title: (this.data.title || '').trim(),
       description: data.description,
       locationName: data.locationName,
       latitude: data.location.latitude,

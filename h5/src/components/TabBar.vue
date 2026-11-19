@@ -1,10 +1,15 @@
 <template>
-  <van-tabbar v-model="active">
-    <van-tabbar-item icon="home-o" name="home" @click="onHomeClick">首页</van-tabbar-item>
-    <van-tabbar-item icon="plus" name="publish" @click="onPublishClick">发布</van-tabbar-item>
-    <van-tabbar-item name="profile" :dot="orderRedDot" @click="onProfileClick">
-      我的
+  <van-tabbar v-model="active" route>
+    <van-tabbar-item icon="home-o" name="home" to="/">首页</van-tabbar-item>
+    <van-tabbar-item name="publish" @click="onPublishClick">
+      <template #icon>
+        <div class="publish-btn">
+          <van-icon name="plus" />
+        </div>
+      </template>
+      <span class="publish-label">发布</span>
     </van-tabbar-item>
+    <van-tabbar-item icon="user-o" name="profile" to="/profile" :dot="orderRedDot">我的</van-tabbar-item>
   </van-tabbar>
 </template>
 
@@ -25,29 +30,19 @@ const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 
-const active = ref(0)
+// 使用 name 字符串匹配，与 van-tabbar-item 的 name 一致
+const active = ref('home')
 
 // 根据路由设置激活状态
 watch(() => route.path, (path) => {
   if (path === '/') {
-    active.value = 0
+    active.value = 'home'
   } else if (path === '/profile') {
-    active.value = 2
+    active.value = 'profile'
   } else {
-    active.value = -1
+    active.value = ''
   }
 }, { immediate: true })
-
-// 首页点击（始终触发，包括重复点击已激活的tab）
-const onHomeClick = () => {
-  if (route.path === '/') {
-    // 已在首页，重置排序并刷新
-    window.dispatchEvent(new CustomEvent('home-refresh'))
-  } else {
-    // 从其他页面回到首页，带上刷新标记
-    router.replace('/?refresh=1&t=' + Date.now())
-  }
-}
 
 // 发布点击
 const onPublishClick = () => {
@@ -60,29 +55,54 @@ const onPublishClick = () => {
     }).then(() => {
       router.push('/login')
     }).catch(() => {})
-    active.value = -1
+    active.value = ''
     return
   }
   router.push('/post/create')
-}
-
-// 我的点击
-const onProfileClick = () => {
-  router.replace('/profile')
+  // 发布页返回后恢复之前的激活状态
+  setTimeout(() => {
+    if (route.path === '/') active.value = 'home'
+    else if (route.path === '/profile') active.value = 'profile'
+  }, 300)
 }
 </script>
 
 <style scoped>
+.publish-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: linear-gradient(135deg, #07c160, #10b981);
+  color: white;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px rgba(7, 193, 96, 0.3);
+  margin-top: -8px;
+}
+
+.publish-btn .van-icon {
+  font-size: 20px;
+}
+
+.publish-label {
+  display: block;
+  margin-top: 2px;
+}
+
+/* 确保 tabbar 不会裁切发布按钮上浮的部分 */
+:deep(.van-tabbar) {
+  overflow: visible;
+  padding-top: 4px;
+}
+
 :deep(.van-tabbar-item:nth-child(2)) {
   color: #07c160;
 }
 
-:deep(.van-tabbar-item:nth-child(2) .van-icon) {
-  font-size: 28px;
-  background: linear-gradient(135deg, #07c160, #10b981);
-  color: white;
-  border-radius: 50%;
-  padding: 8px;
-  box-shadow: 0 2px 8px rgba(7, 193, 96, 0.3);
+/* 让发布按钮的图标区域有足够空间 */
+:deep(.van-tabbar-item:nth-child(2) .van-tabbar-item__icon) {
+  height: auto;
+  font-size: inherit;
 }
 </style>

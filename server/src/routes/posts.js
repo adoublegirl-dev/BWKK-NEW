@@ -3,6 +3,8 @@ const router = express.Router();
 const { authMiddleware, optionalAuth } = require('../middleware/auth');
 const { postLimiter } = require('../middleware/rate-limiter');
 const postController = require('../controllers/post.controller');
+const urgentCtrl = require('../controllers/urgent.controller');
+
 
 /**
  * @route   GET    /api/posts              帖子列表（公开）
@@ -20,5 +22,12 @@ router.get('/:id', optionalAuth, postController.getPostDetail);
 router.post('/', authMiddleware, postLimiter, postController.createPost);
 router.put('/:id', authMiddleware, postController.updatePost);
 router.delete('/:id', authMiddleware, postController.deletePost);
+
+
+// 加急帖
+router.post('/:id/urgent/apply', authMiddleware, urgentCtrl.apply);
+router.get('/:id/urgent/status', authMiddleware, urgentCtrl.getStatus);
+router.post('/:id/urgent/extend', authMiddleware, urgentCtrl.extend);
+router.get('/urgent/active', urgentCtrl.getActive);
 
 module.exports = router;

@@ -41,6 +41,7 @@
       <van-cell title="信用分" icon="certificate" is-link to="/credit" />
       <van-cell title="积分商城" icon="shop-o" is-link to="/shop" />
       <van-cell title="已兑换" icon="exchange" is-link to="/my/exchanges" />
+      <van-cell title="我的代金券" icon="coupon-o" is-link to="/my/vouchers" />
     </van-cell-group>
     
     <van-cell-group v-if="isMerchant" inset class="menu-group">
@@ -82,20 +83,17 @@ const isMerchant = computed(() => authStore.userInfo?.role === 'merchant')
 const unreadSubmissions = ref(0)
 const hasOrderRedDot = ref(false)
 
-// 头像显示：有URL显示URL，否则显示默认猫图
+// 头像显示
 const avatarDisplay = ref('https://img.yzcdn.cn/vant/cat.jpeg')
 
-// 监听用户信息变化更新头像
 watch(() => authStore.userInfo, (val) => {
   avatarDisplay.value = val?.avatarUrl || 'https://img.yzcdn.cn/vant/cat.jpeg'
 }, { immediate: true })
 
-// 头像加载失败替换为默认
 const onAvatarError = () => {
   avatarDisplay.value = 'https://img.yzcdn.cn/vant/cat.jpeg'
 }
 
-// 刷新 badge 数据
 const loadBadges = async () => {
   try {
     const [postRes, orderRes] = await Promise.all([
@@ -109,23 +107,20 @@ const loadBadges = async () => {
   }
 }
 
-// 刷新用户资料
 const refreshProfile = async () => {
   try {
     const res = await getProfile()
     authStore.updateUserInfo(res)
   } catch (error) {
-    // 静默失败，使用缓存数据
+    // 静默失败
   }
 }
 
-// 挂载时刷新
 onMounted(() => {
   refreshProfile()
   loadBadges()
 })
 
-// keep-alive 激活时也刷新（从编辑页返回等场景）
 onActivated(() => {
   refreshProfile()
   loadBadges()
@@ -148,9 +143,7 @@ const logout = () => {
   }).then(() => {
     authStore.clearAuth()
     router.replace('/login')
-  }).catch(() => {
-    // 取消退出
-  })
+  }).catch(() => {})
 }
 </script>
 

@@ -1,0 +1,291 @@
+.page-redeem {
+  min-height: 100vh;
+  background-color: #F5F5F5;
+  padding: 24rpx 24rpx 60rpx;
+}
+
+/* ========== 扫码区 ========== */
+.scan-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48rpx 32rpx 40rpx;
+  background: linear-gradient(135deg, #1677FF 0%, #4C6EF5 100%);
+  border-radius: 20rpx;
+  color: #FFFFFF;
+}
+
+.scan-icon {
+  font-size: 72rpx;
+  opacity: 0.9;
+}
+
+.scan-title {
+  font-size: 36rpx;
+  font-weight: 600;
+  margin-top: 16rpx;
+}
+
+.scan-desc {
+  font-size: 24rpx;
+  opacity: 0.85;
+  margin-top: 8rpx;
+}
+
+.scan-btn {
+  margin-top: 32rpx;
+  padding: 20rpx 64rpx;
+  border-radius: 44rpx;
+  background-color: #FFFFFF;
+  color: #1677FF;
+  font-size: 30rpx;
+  font-weight: 600;
+}
+
+/* ========== 手动输入 ========== */
+.manual-card {
+  margin-top: 24rpx;
+  padding: 24rpx;
+  background-color: #FFFFFF;
+  border-radius: 16rpx;
+}
+
+.manual-title {
+  display: block;
+  font-size: 24rpx;
+  color: #8C8C8C;
+  margin-bottom: 16rpx;
+}
+
+.manual-row {
+  display: flex;
+  align-items: center;
+}
+
+.code-input {
+  flex: 1;
+  height: 84rpx;
+  padding: 0 24rpx;
+  background-color: #F7F8FA;
+  border-radius: 12rpx;
+  font-size: 32rpx;
+  letter-spacing: 4rpx;
+  color: #262626;
+}
+
+.input-placeholder {
+  color: #BFBFBF;
+  font-size: 28rpx;
+  letter-spacing: 0;
+}
+
+.query-btn {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+  padding: 0 36rpx;
+  height: 84rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12rpx;
+  background-color: #1677FF;
+  color: #FFFFFF;
+  font-size: 28rpx;
+}
+
+.query-btn.disabled {
+  background-color: #A8C8FF;
+}
+
+/* ========== 结果卡片 ========== */
+.result-card {
+  margin-top: 24rpx;
+  padding: 24rpx;
+  background-color: #FFFFFF;
+  border-radius: 16rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.06);
+}
+
+.result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 20rpx;
+  border-bottom: 1rpx solid #F5F5F5;
+}
+
+.result-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #262626;
+}
+
+.result-status {
+  font-size: 22rpx;
+  padding: 6rpx 16rpx;
+  border-radius: 8rpx;
+}
+
+.status-unused,
+.status-assigned {
+  color: #52C41A;
+  background-color: #F6FFED;
+}
+
+.status-redeemed {
+  color: #F5222D;
+  background-color: #FFF2F0;
+}
+
+.status-expired {
+  color: #8C8C8C;
+  background-color: #F5F5F5;
+}
+
+.result-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #FAFAFA;
+}
+
+.result-row:last-of-type {
+  border-bottom: none;
+}
+
+.row-label {
+  font-size: 26rpx;
+  color: #8C8C8C;
+}
+
+.row-value {
+  font-size: 28rpx;
+  color: #262626;
+}
+
+.code-value {
+  letter-spacing: 2rpx;
+  font-weight: 600;
+}
+
+.face-value {
+  color: #FF6034;
+  font-weight: 600;
+}
+
+/* ========== 核销按钮 ========== */
+.redeem-btn {
+  margin-top: 24rpx;
+  height: 92rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 46rpx;
+  background-color: #F5222D;
+  color: #FFFFFF;
+  font-size: 32rpx;
+  font-weight: 600;
+}
+
+.redeem-btn.disabled {
+  background-color: #FFA39E;
+}
+
+.blocked-tip {
+  margin-top: 24rpx;
+  padding: 24rpx;
+  background-color: #FFFBE6;
+  border-radius: 12rpx;
+  text-align: center;
+  font-size: 26rpx;
+  color: #AD6800;
+}
+
+/* ========== 核销成功 ========== */
+.redeemed-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32rpx 0 8rpx;
+}
+
+.redeemed-icon {
+  font-size: 64rpx;
+  color: #52C41A;
+  font-weight: 700;
+}
+
+.redeemed-text {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #52C41A;
+  margin-top: 12rpx;
+}
+
+.next-btn {
+  margin-top: 28rpx;
+  padding: 20rpx 56rpx;
+  border-radius: 44rpx;
+  background-color: #1677FF;
+  color: #FFFFFF;
+  font-size: 28rpx;
+}
+
+.reset-link {
+  margin-top: 20rpx;
+  text-align: center;
+  font-size: 24rpx;
+  color: #1677FF;
+}
+
+/* ========== 历史 ========== */
+.history-section {
+  margin-top: 32rpx;
+}
+
+.history-title {
+  display: block;
+  font-size: 26rpx;
+  color: #8C8C8C;
+  margin-bottom: 16rpx;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22rpx 24rpx;
+  background-color: #FFFFFF;
+  border-radius: 12rpx;
+  margin-bottom: 12rpx;
+}
+
+.history-left {
+  display: flex;
+  flex-direction: column;
+}
+
+.history-code {
+  font-size: 28rpx;
+  color: #262626;
+  letter-spacing: 2rpx;
+}
+
+.history-face {
+  font-size: 22rpx;
+  color: #8C8C8C;
+  margin-top: 4rpx;
+}
+
+.history-time {
+  font-size: 22rpx;
+  color: #8C8C8C;
+}
+
+.empty-hint {
+  text-align: center;
+  font-size: 24rpx;
+  color: #BFBFBF;
+  padding: 32rpx 0;
+}

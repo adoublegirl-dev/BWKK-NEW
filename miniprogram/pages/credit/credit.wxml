@@ -15,7 +15,7 @@
   <view class="credit-list" wx:if="{{records.length > 0}}">
     <view class="credit-record-item" wx:for="{{records}}" wx:key="id">
       <view class="record-left">
-        <text class="record-type">{{item.type === 'timeout_confirm' ? '⏰ 超时未确认' : item.type === 'report' ? '⚠️ 被举报' : item.type === 'recover' ? '✅ 恢复信用' : '📋 ' + (item.type || '记录')}}</text>
+        <text class="record-type">{{item.type === 'poster' ? '📋 发单信用' : item.type === 'doer' ? '📋 接单信用' : '📋 ' + (item.type || '记录')}}</text>
         <text class="record-reason text-secondary">{{item.reason || '-'}}</text>
         <text class="record-time text-placeholder">{{item.createdAt}}</text>
       </view>

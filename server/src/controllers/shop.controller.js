@@ -98,7 +98,95 @@ async function getCategories(req, res, next) {
   }
 }
 
+
+
+// 查询代金券状态（用户端，只能查自己的代金券）
+async function getVoucherStatus(req, res) {
+  try {
+    const { redeemCode } = req.params
+    const userId = req.user?.userId
+    
+    if (!redeemCode || redeemCode.length < 8) {
+      return res.status(400).json({ code: 400, message: '兑换码格式无效' })
+    }
+    
+    const voucherService = require('../services/voucher.service')
+    const voucher = await voucherService.queryVoucherByCode(redeemCode.toUpperCase())
+    
+    if (!voucher) {
+      return res.status(404).json({ code: 404, message: '代金券不存在' })
+    }
+    
+    // 只返回属于该用户的代金券（安全校验）
+    if (userId && voucher.userId && voucher.userId !== userId) {
+      return res.status(403).json({ code: 403, message: '无权查看此代金券' })
+    }
+    
+    // 返回有限信息（不含商家内部数据）
+    const result = {
+      redeemCode: voucher.redeemCode,
+      status: voucher.status,
+      faceValue: voucher.faceValue,
+      redeemedAt: voucher.redeemedAt,
+      batch: voucher.batch ? {
+        name: voucher.batch.name,
+        faceValue: voucher.batch.faceValue,
+      } : null
+    }
+    
+    return res.json({ code: 200, data: result })
+  } catch (e) {
+    console.error('[Shop] getVoucherStatus error:', e)
+    return res.status(500).json({ code: 500, message: '查询失败' })
+  }
+}
+
+
+
+// 查询代金券状态（用户端，只能查自己的代金券）
+async function getVoucherStatus(req, res) {
+  try {
+    const { redeemCode } = req.params
+    const userId = req.user?.userId
+    
+    if (!redeemCode || redeemCode.length < 8) {
+      return res.status(400).json({ code: 400, message: '兑换码格式无效' })
+    }
+    
+    const voucherService = require('../services/voucher.service')
+    const voucher = await voucherService.queryVoucherByCode(redeemCode.toUpperCase())
+    
+    if (!voucher) {
+      return res.status(404).json({ code: 404, message: '代金券不存在' })
+    }
+    
+    // 只返回属于该用户的代金券（安全校验）
+    if (userId && voucher.userId && voucher.userId !== userId) {
+      return res.status(403).json({ code: 403, message: '无权查看此代金券' })
+    }
+    
+    // 返回有限信息（不含商家内部数据）
+    const result = {
+      redeemCode: voucher.redeemCode,
+      status: voucher.status,
+      faceValue: voucher.faceValue,
+      redeemedAt: voucher.redeemedAt,
+      batch: voucher.batch ? {
+        name: voucher.batch.name,
+        faceValue: voucher.batch.faceValue,
+      } : null
+    }
+    
+    return res.json({ code: 200, data: result })
+  } catch (e) {
+    console.error('[Shop] getVoucherStatus error:', e)
+    return res.status(500).json({ code: 500, message: '查询失败' })
+  }
+}
+
 module.exports = {
+  getVoucherStatus,
+  getVoucherStatus,
   getProducts,
   getProductDetail,
   exchangeProduct,

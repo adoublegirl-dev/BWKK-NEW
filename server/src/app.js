@@ -18,6 +18,10 @@ const uploadRoutes = require('./routes/upload');
 const moderateRoutes = require('./routes/moderate');
 const adminRoutes = require('./routes/admin');
 const merchantRoutes = require('./routes/merchant');
+const rotationRoutes = require('./routes/rotation');
+const urgentRoutes = require('./routes/urgent');
+const operatorRoutes = require('./routes/operator');
+const operatorService = require('./services/operator.service');
 
 // 管理后台服务（确保默认管理员存在）
 const adminService = require('./services/admin.service');
@@ -38,7 +42,11 @@ if (missing.length > 0) {
 app.set('trust proxy', 1);
 
 // ========== 中间件 ==========
-app.use(cors());
+// CORS：仅允许白名单域名跨域访问（生产环境同域静态文件不受影响）
+app.use(cors({
+  origin: config.allowedOrigins,
+  credentials: true,
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(logger);
@@ -62,6 +70,11 @@ app.use('/api/moderate', moderateRoutes);
 
 // 商家路由（H5轻量入口 + 商家管理后台）
 app.use('/api/merchant', merchantRoutes);
+app.use('/api/rotation', rotationRoutes);
+app.use('/api/urgent', urgentRoutes);
+
+// 运维管理员路由（独立认证体系）
+app.use('/api/operator', operatorRoutes);
 
 // 健康检查
 app.get('/api/health', (_req, res) => {
@@ -117,6 +130,7 @@ app.use(errorHandler);
 
 // ========== 启动 ==========
 // 确保默认管理员存在
+operatorService.ensureDefaultOperators().catch(err => console.error('运维管理员初始化失败:', err));
 adminService.ensureDefaultAdmin().then(() => {
   app.listen(config.port, () => {
     console.log(`\n🚀 帮我看看服务已启动`);
