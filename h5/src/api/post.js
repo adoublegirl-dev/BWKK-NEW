@@ -2,7 +2,7 @@ import request from '@/utils/request'
 
 // 获取帖子列表
 export const getPosts = (params) => {
-  return request.get('/posts', { params })
+  return request.get('/posts', { params, inlineError: true })
 }
 
 // 获取帖子详情

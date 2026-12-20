@@ -5,21 +5,23 @@
       left-arrow
       @click-left="onClickLeft"
     />
-    
-    <div v-if="post" class="post-content">
+
+    <van-loading v-if="!post && !loadError" vertical style="padding:48px">加载需求中</van-loading>
+    <van-empty v-else-if="loadError" description="无法打开这条需求"><van-button @click="loadPostDetail">重试</van-button></van-empty>
+    <div v-else class="post-content">
       <!-- 帖子头部 -->
       <div class="post-header">
         <h1 class="post-title">{{ post.title || '帮我看看' }}</h1>
         <van-tag :type="statusType" size="medium">{{ statusText }}</van-tag>
       </div>
-      
+
       <!-- 用户信息 -->
       <div class="user-info">
         <van-image
           round
           width="40"
           height="40"
-          :src="post.user?.avatarUrl || 'https://img.yzcdn.cn/vant/cat.jpeg'"
+          :src="post.user?.avatarUrl || '/look.svg'"
           @error="onAvatarError($event, 'post')"
         />
         <div class="user-meta">
@@ -27,18 +29,18 @@
           <div class="post-time">{{ formatTime(post.createdAt) }}</div>
         </div>
       </div>
-      
+
       <!-- 帖子描述 -->
       <div class="post-description">
         {{ post.description }}
       </div>
-      
+
       <!-- 位置信息 -->
       <div v-if="post.locationName" class="post-location">
         <van-icon name="location-o" />
         <span>{{ post.locationName }}</span>
       </div>
-      
+
       <!-- 悬赏信息 -->
       <div class="reward-info">
         <div class="reward-item">
@@ -58,7 +60,7 @@
           <span class="value">{{ post.orderCount || 0 }}人</span>
         </div>
       </div>
-      
+
       <!-- 接单列表（非发单人视角，只显示接单人头像和昵称，隐藏提交内容） -->
       <div v-if="!isMyPost && orders.length > 0" class="orders-section">
         <h3>接单列表</h3>
@@ -73,7 +75,7 @@
                 round
                 width="32"
                 height="32"
-                :src="order.user?.avatarUrl || 'https://img.yzcdn.cn/vant/cat.jpeg'"
+                :src="order.user?.avatarUrl || '/look.svg'"
                 @error="onAvatarError($event, 'order')"
               />
               <span class="order-nickname">{{ order.user?.nickname }}</span>
@@ -84,7 +86,7 @@
           </div>
         </div>
       </div>
-      
+
       <!-- 发单人视角：提交列表 + 确认选中 -->
       <div v-if="isMyPost && (post.status === 'active' || post.status === 'completed')" class="submissions-section">
         <h3>提交列表 ({{ submissions.length }})</h3>
@@ -106,7 +108,7 @@
                   round
                   width="32"
                   height="32"
-                  :src="item.user?.avatarUrl || 'https://img.yzcdn.cn/vant/cat.jpeg'"
+                  :src="item.user?.avatarUrl || '/look.svg'"
                   @error="onAvatarError($event, 'submission')"
                 />
                 <span class="submission-nickname">{{ item.user?.nickname }}</span>
@@ -154,12 +156,12 @@
         </div>
       </div>
     </div>
-    
+
     <!-- 加急弹窗 -->
     <UrgentApplyDialog ref="urgentDialogRef" :post-id="postId" @success="onUrgentSuccess" />
 
     <!-- 底部操作栏 -->
-    <div class="bottom-actions">
+    <div v-if="post" class="bottom-actions">
       <!-- 发单人视角 -->
       <template v-if="isMyPost">
         <van-button
@@ -248,13 +250,13 @@
         </van-button>
       </template>
     </div>
-    
-    <van-empty v-if="!post && !loading" description="帖子不存在" />
+
+
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { showToast, showSuccessToast, showFailToast, showConfirmDialog, showImagePreview } from 'vant'
 import { useAuthStore } from '@/stores/auth'
@@ -295,7 +297,7 @@ const statusType = computed(() => {
 
 // 是否是自己的帖子
 const isMyPost = computed(() => {
-  return post.value?.userId === authStore.userInfo?.id
+  return !!authStore.userInfo?.id && post.value?.userId === authStore.userInfo.id
 })
 
 // 是否已接单
@@ -314,25 +316,30 @@ onMounted(() => {
 })
 
 // 加载帖子详情
+const loadError = ref(false)
 const loadPostDetail = async () => {
+  loadError.value = false
   loading.value = true
-  
+
   try {
     const res = await getPostDetail(postId)
     post.value = res
     // Bug1修复：从API返回的post.orders赋值，不再硬编码空数组
     orders.value = res.orders || []
-    
-    // 如果是发单人，加载提交列表
-    if (isMyPost.value && (post.value.status === 'active' || post.value.status === 'completed')) {
-      await loadSubmissions()
-    }
+
+    // 发单人资料可能晚于帖子到达，见下方监听。
   } catch (error) {
+    loadError.value = true
     showToast('加载失败')
   } finally {
     loading.value = false
   }
 }
+
+watch([isMyPost, () => post.value?.status], ([mine, status]) => {
+  if (mine && ['active', 'completed'].includes(status)) loadSubmissions()
+  else submissions.value = []
+})
 
 // 加载提交列表（发单人视角）
 const loadSubmissions = async () => {
@@ -356,18 +363,14 @@ const acceptOrder = async () => {
       confirmButtonText: '去登录'
     }).then(() => {
       router.push(`/login?redirect=/post/${postId}`)
-    })
+    }).catch(() => {})
     return
   }
-  
+
   try {
-    console.log('[POST-DETAIL] 开始接单, postId:', postId)
-    const result = await apiAcceptOrder(postId)
-    console.log('[POST-DETAIL] 接单API返回成功:', result)
+    await apiAcceptOrder(postId)
     showSuccessToast('接单成功')
-    console.log('[POST-DETAIL] 准备跳转到我的接单...')
-    // 直接跳转，不使用 setTimeout，不使用 Vue Router
-    window.location.replace('/my/orders')
+    router.replace('/my/orders')
   } catch (error) {
     console.error('[POST-DETAIL] 接单失败:', error)
     showFailToast(error.message || '接单失败')
@@ -390,7 +393,7 @@ const confirmSelect = async (orderId) => {
       title: '确认选中',
       message: '选中后将自动结算积分给该接单人，其他已提交的接单将被驳回并按比例发放补偿积分。确认选中吗？'
     })
-    
+
     confirmingId.value = orderId
     await confirmOrder(orderId)
     showSuccessToast('确认成功，积分已结算')
@@ -418,11 +421,12 @@ const cancelPost = () => {
     } catch (error) {
       showFailToast(error.message || '取消失败')
     }
-  })
+  }).catch(() => {})
 }
 
 // 解析图片JSON字符串
 const parseImages = (images) => {
+  if (Array.isArray(images)) return images
   if (!images) return []
   try {
     return JSON.parse(images)
@@ -452,27 +456,27 @@ const formatDeadline = (deadline) => {
   const date = new Date(deadline)
   const now = new Date()
   const diff = date - now
-  
+
   if (diff < 0) {
     return '已过期'
   }
-  
+
   const days = Math.floor(diff / 86400000)
   if (days > 0) {
     return `${days}天后`
   }
-  
+
   const hours = Math.floor(diff / 3600000)
   if (hours > 0) {
     return `${hours}小时后`
   }
-  
+
   const minutes = Math.floor(diff / 60000)
   return `${minutes}分钟后`
 }
 
 // 头像加载失败时替换为默认头像
-const defaultAvatar = 'https://img.yzcdn.cn/vant/cat.jpeg'
+const defaultAvatar = '/look.svg'
 const onAvatarError = (e, type) => {
   const imgEl = e.target
   if (imgEl.tagName === 'IMG') {

@@ -21,24 +21,24 @@
           />
         </van-cell-group>
         <van-cell-group inset class="mt-12">
-          <div class="uploader-label">图片上传（最多5张，每张不超过20MB，会自动压缩）</div>
+          <div class="uploader-label">图片上传（最多 5 张，每张不超过 20 MB）</div>
           <van-uploader
             v-model="fileList"
             multiple
             :max-count="5"
             :after-read="afterRead"
-            @delete="onDelete"
             :max-size="20 * 1024 * 1024"
             @oversize="onOversize"
           />
         </van-cell-group>
         <div class="submit-btn">
-          <van-button round block type="primary" native-type="submit" :loading="submitting">
+          <van-button :disabled="fileList.some(item => item.status !== 'done')" round block type="primary" native-type="submit" :loading="submitting">
             提交任务
           </van-button>
         </div>
       </van-form>
     </div>
+    <van-loading v-else-if="checking" vertical style="padding:48px">读取接单信息</van-loading>
     <van-empty v-else description="订单不存在或已提交" />
   </div>
 </template>
@@ -58,21 +58,22 @@ const fromPage = route.query.from || ''
 const form = ref({ description: '' })
 const fileList = ref([])
 const submitting = ref(false)
-const uploadedImages = ref([])
+const checking = ref(true)
 const order = ref(null)
 
 onMounted(async () => {
   await loadMyOrder()
+  checking.value = false
 })
 
 const loadMyOrder = async () => {
   try {
-    const res = await getMyOrders()
+    const res = await getMyOrders({status:'accepted'})
     const list = Array.isArray(res) ? res : res.data || []
     const found = list.find(o => o.postId === postId)
     if (found) {
-      order.value = found
-      if (found.status !== 'accepted') {
+      if (found.status === 'accepted') order.value = found
+      else {
         showFailToast('该订单已提交，无法重复操作')
       }
     } else {
@@ -93,7 +94,7 @@ const afterRead = async (file) => {
       const compressedFile = await compressTaskImage(f.file)
       f.message = '上传中...'
       const url = await uploadImage(compressedFile)
-      uploadedImages.value.push(url)
+      f.uploadedUrl = url
       f.status = 'done'
     } catch (error) {
       f.status = 'failed'
@@ -106,7 +107,7 @@ const uploadImage = (file) => {
   return new Promise((resolve, reject) => {
     const formData = new FormData()
     formData.append('image', file)
-    fetch('/api/upload/image', {
+    fetch((import.meta.env.VITE_API_BASE_URL || '/api') + '/upload/image', {
       method: 'POST',
       body: formData,
       headers: {
@@ -125,16 +126,15 @@ const uploadImage = (file) => {
   })
 }
 
-const onDelete = (file, detail) => {
-  uploadedImages.value.splice(detail.index, 1)
-}
-
 const onOversize = () => {
   showFailToast('图片大小不能超过20MB')
 }
 
 const onSubmit = async () => {
-  if (!form.value.description && uploadedImages.value.length === 0) {
+  if (submitting.value) return
+  if (fileList.value.some(f => !f.uploadedUrl)) return showToast('请等待上传完成，或移除失败的图片')
+  const urls = fileList.value.map(f => f.uploadedUrl)
+  if (!form.value.description.trim() && !urls.length) {
     showFailToast('请至少填写任务说明或上传图片')
     return
   }
@@ -149,12 +149,12 @@ const onSubmit = async () => {
     console.log('[ORDER-SUBMIT] 开始提交任务, orderId:', order.value.id)
     await submitOrder(order.value.id, {
       description: form.value.description || null,
-      images: uploadedImages.value.length > 0 ? JSON.stringify(uploadedImages.value) : null
+      images: urls.length ? JSON.stringify(urls) : null
     })
     console.log('[ORDER-SUBMIT] 提交成功, 准备跳转...')
     submitting.value = false
     showSuccessToast('提交成功')
-    window.location.replace('/my/orders')
+    router.replace('/my/orders')
   } catch (error) {
     console.error('[ORDER-SUBMIT] 提交失败:', error)
     submitting.value = false

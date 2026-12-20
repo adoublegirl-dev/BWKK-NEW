@@ -1,0 +1,128 @@
+/* River green for actions, amber for rewards. Scope layout to the H5 shell; Vant portals stay viewport-based. */
+:root:root {
+  --pine:#006957;
+  --ink:#163730;
+  --dim:#61766f;
+  --fog:#f5f7f4;
+  --edge:#e1e9e3;
+  --amber:#a45312;
+  --van-primary-color:var(--pine);
+  --van-success-color:#12775b;
+  --van-warning-color:#bb611d;
+  --van-danger-color:#be443b;
+  --van-text-color:var(--ink);
+  --van-text-color-2:#455d56;
+  --van-text-color-3:#70857e;
+  --van-background:var(--fog);
+  --van-border-color:var(--edge);
+  --van-radius-lg:18px;
+  --van-button-radius:14px;
+  --van-button-default-height:46px;
+  --van-cell-vertical-padding:15px;
+  --van-nav-bar-height:56px;
+  --van-nav-bar-title-font-size:17px;
+  --van-tabs-bottom-bar-color:var(--pine);
+  --van-base-font:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;
+}
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent }
+body,h1,h2,h3,p,ol,ul { margin:0; padding:0 }
+body { background:var(--fog); color:var(--ink); font-family:var(--van-base-font); -webkit-font-smoothing:antialiased }
+button,input,textarea { font:inherit }
+:where(button:not(.van-button)) { border:0; background:none; color:inherit; padding:0 }
+button, a, [role=button] { cursor:pointer; touch-action:manipulation }
+a { color:inherit; text-decoration:none }
+:focus-visible { outline:3px solid #29a48c; outline-offset:3px }
+button:disabled { cursor:default }
+button, a { transition:color .18s, background-color .18s, opacity .18s }
+button:active, a:active { opacity:.78 }
+.shell { --nav-space:0px; padding:env(safe-area-inset-top) 0 var(--nav-space) }
+.has-dock { --nav-space:calc(85px + env(safe-area-inset-bottom)) }
+#app .shell > [class$='-page'] { background:var(--fog); max-width:740px; margin:auto; min-height:calc(100vh - var(--nav-space)); min-height:calc(100dvh - var(--nav-space) - env(safe-area-inset-top)) }
+#app .shell > .shop-page { max-width:1024px }
+#app .shell > .login-page { max-width:500px }
+#app .van-nav-bar { background:var(--fog) }
+#app .van-nav-bar__title { font-weight:700 }
+#app .van-nav-bar:after { display:none }
+#app .van-cell-group--inset, #app .order-card, #app .batch-card, #app .avatar-section, #app .voucher-card, #app .product-card-grid, #app .product-card-list { box-shadow:0 3px 10px #19372f04; border:1px solid var(--edge); border-radius:18px; overflow:hidden }
+#app .van-cell__left-icon { color:var(--pine); margin-right:11px; font-size:19px }
+#app .van-cell__right-icon { color:var(--dim) }
+#app .van-field__label { font-weight:550; color:#37554c }
+#app .van-button--round { border-radius:15px }
+#app .van-button--primary:not(.van-button--plain) { font-weight:600; box-shadow:0 4px 10px #00695712 }
+#app .van-tag { border-radius:7px; padding:3px 8px; white-space:nowrap }
+#app .van-badge { background:#df542e; align-self:center }
+#app .profile-page .van-badge:not(.van-badge--dot) { min-width:20px; height:20px; display:grid; place-items:center }
+#app .panorama .bw-primary { height:100% }
+#app .how-popup .bw-primary { width:100% }
+#app .van-empty__image { width:138px;height:89px;background:url('/waiting.svg') center/contain no-repeat }
+#app .van-empty__image > * { display:none }
+#app .van-empty__description { color:var(--dim) }
+.van-popup.how-popup { width:min(92%,390px); border-radius:25px; max-height:90vh; overscroll-behavior:contain }
+.how-popup .van-popup__close-icon { color:var(--ink); padding:7px; font-size:18px; background:#ffffffe6; border-radius:50% }
+#app .bw-primary, .how .bw-primary, #app .bw-line { display:inline-flex; align-items:center; justify-content:center; gap:7px; height:44px; padding:0 18px; background:var(--pine); color:white; border-radius:14px; font-size:15px; font-weight:600; white-space:nowrap }
+#app .bw-line { color:var(--pine); border:1px solid #c8e2d8; background:#eff8f3; font-size:14px }
+@media(hover:hover){#app .bw-primary:hover,.how .bw-primary:hover { background:#004e42 } #app .bw-line:hover { background:#daf1e7 }}
+
+/* Task pages */
+.form-step { margin:24px 20px 12px; display:flex; align-items:center; gap:9px; font-size:17px }
+.form-step:before { content:''; height:16px; width:4px; background:var(--pine); border-radius:4px }
+.form-step:first-child { margin-top:0 }
+#app .post-form .points-hint,#app .post-form .rate-hint { color:var(--dim) }
+#app .freeze-preview,#app .freeze-preview .van-cell__value { color:var(--amber);background:#fff8e9 }
+#app .post-detail-page .post-content,#app .shop-detail-page .info-group { border-radius:20px; margin:4px 14px 14px; border:1px solid var(--edge); overflow:hidden }
+#app .post-detail-page .post-content { padding:21px; overflow-wrap:anywhere }
+#app .post-detail-page .post-title { color:var(--ink); font-size:22px; line-height:1.42; font-weight:750 }
+#app .post-description { line-height:1.85; color:#374e47; font-size:16px }
+#app .post-location, #app .reward-info, #app .order-item, #app .submission-item { background:#f2f6f2; border-radius:14px; color:#376052 }
+#app .reward-info .label, #app .post-time, #app .stat-label, #app .product-stock, #app .product-desc { color:var(--dim) }
+#app .reward-info .highlight, #app .order-info .reward, #app .product-points, #app .product-points span, #app .my-points { color:var(--amber); font-weight:700 }
+#app .bottom-actions, #app .shop-detail-page .bottom-bar { width:min(100%,740px); margin:auto; padding:12px 16px calc(12px + env(safe-area-inset-bottom)); background:#fffffff5; border-top:1px solid var(--edge); box-shadow:0 -5px 24px #14393208; z-index:18 }
+#app .bottom-actions { display:flex; gap:12px;align-items:center }
+#app .bottom-actions .van-button { margin:0!important;flex:1 }
+#app .shop-detail-page, #app .post-detail-page { padding-bottom:calc(86px + env(safe-area-inset-bottom)) }
+#app .order-submit-page .van-uploader { padding:14px }
+#app .order-submit-page .van-uploader__upload { background:#e8f1eb; border-radius:15px; color:var(--pine) }
+#app .my-posts-page .post-item-wrapper { margin-bottom:12px }
+#app .order-left { min-width:0; overflow-wrap:anywhere }
+
+/* Account, rewards and store */
+#app .profile-header, #app .points-header, #app .merchant-info { margin:12px 15px 0; background:linear-gradient(100deg,#064c41 10%,#0d5046e8 46%,#05393044),url('/riverside.svg') center 68% /cover; color:white; border-radius:24px; padding:32px 22px }
+#app .profile-header { display:grid; grid-template-columns:auto minmax(0,1fr); text-align:left; gap:4px 17px; padding-bottom:50px }
+#app .profile-header a { grid-row:span 2; align-self:center; line-height:0 }
+#app .profile-header .van-image { width:66px!important; height:66px!important; border:2px solid white; background:white }
+#app .user-name { margin:0; align-self:end; font-weight:700; overflow-wrap:anywhere }
+#app .stats-group { margin:-25px 27px 18px; position:relative }
+#app .stat-value { color:var(--pine) }
+#app .menu-group .van-cell { padding-block:13px }
+#app .category-tag.active,#app .sort-item.active { background:#def0e7; color:var(--pine); font-weight:600 }
+#app .shop-header { padding:12px 10px 12px 15px; gap:6px; border-radius:20px 20px 0 0 }
+#app .shop-header .search-wrapper { border-radius:13px; min-width:0; background:#eff4f0 }
+#app .shop-header .search-btn, #app .bind-status { color:var(--pine) }
+#app .shop-page .category-bar { padding-left:4px }
+#app .shop-page .sort-bar { padding:8px 15px 14px; border-radius:0 0 20px 20px; margin-bottom:6px; justify-content:space-between }
+#app .shop-page .sort-item { padding:8px 13px; white-space:nowrap }
+#app .product-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; padding:14px }
+#app .product-name { color:var(--ink); font-weight:650 }
+#app .product-img-grid { height:auto; aspect-ratio:1.27; background:#e8efe8 }
+#app .product-card-grid, #app .product-card-list {cursor:pointer}
+#app .product-info-grid { padding:13px }
+#app .shop-detail-page .product-info { border-radius:0 0 22px 22px; margin-bottom:14px }
+#app .voucher-card .voucher-left { background:linear-gradient(125deg,#006957,#25957a) }
+#app .merchant-info { margin-bottom:16px }
+#app .van-list__finished-text { color:var(--dim); font-size:12px }
+@media(min-width:660px){
+  #app .product-grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  #app .shop-page .sort-bar { justify-content:start;gap:15px }
+  .has-dock { --nav-space:102px }
+  #app .van-nav-bar { margin-top:12px }
+}
+@media(min-width:980px){
+  .shell.at-home { --nav-space:12px }
+  .at-home aside { top:88px }
+}
+@media(min-width:940px){ #app .product-grid { grid-template-columns:repeat(4,minmax(0,1fr)) } }
+@media(prefers-reduced-motion:no-preference){
+  .shell > [class$='-page'],.intro { animation:unfold .22s ease-out }
+  @keyframes unfold { from { opacity:.3 } to { opacity:1 } }
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

@@ -1,10 +1,12 @@
 <template>
   <div class="login-page">
+    <router-link to="/" class="return">‹ 回到广场</router-link>
     <div class="login-header">
+      <img src="/look.svg" alt="" width="52" height="52"/>
       <h1>帮我看看</h1>
-      <p>基于地理位置的众包互助社区</p>
+      <p>登录后，就能发需求、接任务。</p>
     </div>
-    
+
     <div class="login-form">
       <!-- 登录/注册 Tab 切换 -->
       <van-tabs v-model:active="activeTab" animated>
@@ -39,9 +41,7 @@
                 登录
               </van-button>
             </div>
-            <div class="mode-switch" @click="switchLoginMode('code')">
-              忘记密码？使用验证码登录
-            </div>
+            <button type="button" class="mode-switch" @click="switchLoginMode('code')">忘记密码？使用验证码登录</button>
           </van-form>
 
           <!-- 验证码登录模式 -->
@@ -91,9 +91,7 @@
                 登录
               </van-button>
             </div>
-            <div class="mode-switch" @click="switchLoginMode('password')">
-              使用密码登录
-            </div>
+            <button type="button" class="mode-switch" @click="switchLoginMode('password')">使用密码登录</button>
           </van-form>
         </van-tab>
 
@@ -108,7 +106,7 @@
               :rules="[{ required: true, message: '请填写邮箱' }, { validator: validateEmail, message: '邮箱格式错误' }]"
               type="email"
             />
-            
+
             <!-- 验证码输入 -->
             <van-field
               v-model="regCode"
@@ -168,19 +166,11 @@
         </van-tab>
       </van-tabs>
     </div>
-    
+
     <div class="login-tips">
       <p>登录即表示同意《用户协议》和《隐私政策》</p>
     </div>
-    
-    <!-- 微信登录入口（预留） -->
-    <div v-if="isWechatEnv" class="wechat-login">
-      <van-divider>或</van-divider>
-      <van-button round block plain type="success" @click="wechatLogin">
-        <van-icon name="wechat" />
-        微信一键登录
-      </van-button>
-    </div>
+
   </div>
 </template>
 
@@ -226,14 +216,10 @@ const regCountdown = ref(0)
 let regCountdownTimer = null
 let regCountdownEndTime = 0
 
-const isWechatEnv = ref(false)
+
 const verifyToken = ref('')
 
 onMounted(() => {
-  // 检测微信环境
-  const ua = navigator.userAgent.toLowerCase()
-  isWechatEnv.value = ua.includes('micromessenger')
-  
   // 如果已登录，跳转到首页
   if (authStore.isLoggedIn) {
     const redirect = route.query.redirect || '/'
@@ -340,7 +326,7 @@ const sendCode = async (type = 'login') => {
 
     startCountdown(60, type)
   } catch (error) {
-    const is429 = error?.response?.status === 429 || 
+    const is429 = error?.response?.status === 429 ||
                   error?.message?.includes('秒后再试')
     if (is429) {
       const match = error.message?.match(/(\d+)秒/)
@@ -428,7 +414,7 @@ const handleRegister = async () => {
       email: regEmail.value,
       code: regCode.value
     })
-    
+
     verifyToken.value = verifyRes.verifyToken
 
     // 2. 注册并登录
@@ -457,56 +443,30 @@ const handleRegister = async () => {
 }
 
 // 微信登录（预留）
-const wechatLogin = () => {
-  showToast('微信登录功能即将上线')
-}
 </script>
 
 <style scoped>
-.login-page {
-  min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 40px 24px;
-}
-
-.login-header {
-  text-align: center;
-  color: white;
-  margin-bottom: 32px;
-}
-
-.login-header h1 {
-  font-size: 32px;
-  margin-bottom: 8px;
-}
-
-.login-header p {
-  font-size: 14px;
-  opacity: 0.9;
-}
-
-.login-form {
-  background: white;
-  border-radius: 16px;
-  padding: 16px 24px 24px;
-  margin-bottom: 24px;
-}
-
+.login-page { padding:22px 16px 32px }
+.return{display:inline-block;color:var(--pine);padding:8px;font-size:14px}
+.login-header { text-align:center;color:var(--ink);padding:18px 0 28px }
+.login-header h1 { font-size:28px;letter-spacing:-1px;margin:7px 0 }
+.login-header p { font-size:14px;color:var(--dim) }
+.login-form { background:white;border:1px solid var(--edge);border-radius:24px;padding:16px 16px 26px;margin-bottom:20px;box-shadow:0 8px 26px #16382e06;--van-field-label-width:3.2em;--van-cell-horizontal-padding:6px }
 /* Vant Tabs 样式调整 */
-::deep(.van-tabs__nav) {
+:deep(.van-tabs__nav) {
   background: transparent;
 }
 
-::deep(.van-tab--active) {
-  color: #1989fa;
+:deep(.van-tab--active) {
+  color: var(--pine);
   font-weight: 600;
 }
 
-::deep(.van-tabs__line) {
-  background: #1989fa;
+:deep(.van-tabs__line) {
+  background: var(--pine);
 }
 
-::deep(.van-tab__panel) {
+:deep(.van-tab__panel) {
   padding-top: 16px;
 }
 
@@ -515,10 +475,11 @@ const wechatLogin = () => {
 }
 
 .mode-switch {
+  width:100%;min-height:40px;
   text-align: center;
   margin-top: 16px;
   font-size: 13px;
-  color: #1989fa;
+  color: var(--pine);
   cursor: pointer;
 }
 
@@ -540,12 +501,12 @@ const wechatLogin = () => {
 }
 
 .countdown-active {
-  background-color: #1989fa;
+  background-color: var(--pine);
   color: #fff;
 }
 
 .countdown-active:hover {
-  background-color: #1976d2;
+  background-color: #005347;
 }
 
 .countdown-disabled {
@@ -561,7 +522,7 @@ const wechatLogin = () => {
 
 .login-tips {
   text-align: center;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--dim);
   font-size: 12px;
   line-height: 1.8;
 }

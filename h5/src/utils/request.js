@@ -31,8 +31,7 @@ request.interceptors.response.use(
   (response) => {
     const res = response.data
     
-    // 版本标识：如果浏览器显示 "v2" 说明加载了修复后的版本
-    console.log('[REQUEST] v2 - response code:', res.code, 'message:', res.message, 'url:', response.config.url)
+
     
     // 业务成功（接受 0 和所有 2xx 状态码）
     if (res.code === 0 || (res.code >= 200 && res.code < 300)) {
@@ -40,10 +39,12 @@ request.interceptors.response.use(
     }
     
     // 业务错误
-    showFailToast(res.message || '请求失败')
+    if (!response.config.inlineError) showFailToast(res.message || '请求失败')
     return Promise.reject(new Error(res.message || '请求失败'))
   },
   (error) => {
+    // 有局部重试入口时不再用全局浮层覆盖按钮。
+    if (error.config?.inlineError && error.response?.status !== 401) return Promise.reject(error)
     // HTTP错误
     if (error.response) {
       const status = error.response.status
@@ -51,6 +52,7 @@ request.interceptors.response.use(
       
       switch (status) {
         case 401:
+          if (!error.config?.headers?.Authorization || window.location.pathname === '/login') break
           // Token失效，清除登录状态并跳转登录页
           const authStore = useAuthStore()
           authStore.clearAuth()

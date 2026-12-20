@@ -7,14 +7,14 @@
       </template>
     </van-nav-bar>
     <van-pull-refresh v-model="refreshing" @refresh="onRefresh">
-      <van-list v-model:loading="loading" :finished="finished" finished-text="没有更多了" @load="onLoad">
+      <van-list v-model:loading="loading" :finished="finished" :finished-text="orderList.length ? '已经到底了' : ''" v-model:error="failed" error-text="加载失败，点此重试" :immediate-check="false" @load="onLoad">
         <div class="order-list">
           <div
             v-for="order in orderList"
             :key="order.id"
             class="order-card"
           >
-            <div class="order-header" @click="goToPost(order)">
+            <div class="order-header" role="link" tabindex="0" @keydown.enter="goToPost(order)" @click="goToPost(order)">
               <div class="order-left">
                 <span
                   v-if="order.dotColor"
@@ -42,23 +42,20 @@
             </div>
           </div>
         </div>
-        <van-empty v-if="orderList.length === 0 && !loading" description="暂无接单" />
+        <van-empty v-if="orderList.length === 0 && finished" description="暂无接单" />
       </van-list>
     </van-pull-refresh>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { computed } from 'vue'
+import { useFeed } from '@/utils/useFeed'
 import { useRouter } from 'vue-router'
-import { showToast } from 'vant'
 import { getMyOrders, viewOrder } from '@/api/order'
 
 const router = useRouter()
-const orderList = ref([])
-const loading = ref(false)
-const finished = ref(false)
-const refreshing = ref(false)
+const { rows:orderList, loading, refreshing, finished, failed, onLoad, onRefresh } = useFeed(getMyOrders)
 
 const statusMap = {
   accepted: { text: '已接单', type: 'primary' },
@@ -79,23 +76,7 @@ const activeCount = computed(() => {
   ).length
 })
 
-onMounted(() => loadOrders())
 
-const loadOrders = async () => {
-  loading.value = true
-  try {
-    const res = await getMyOrders()
-    orderList.value = res?.list || (Array.isArray(res) ? res : [])
-    finished.value = true
-  } catch (error) {
-    showToast('加载失败')
-  } finally {
-    loading.value = false
-  }
-}
-
-const onRefresh = () => { refreshing.value = true; loadOrders().then(() => refreshing.value = false) }
-const onLoad = () => {}
 
 // 跳转到帖子详情
 const goToPost = async (order) => {
@@ -113,7 +94,7 @@ const goToPost = async (order) => {
 
 // 跳转到提交页面
 const goToSubmit = (order) => {
-  router.push(`/order/submit/${order.postId}`)
+  router.push(`/order/submit/${order.postId}?from=my-orders`)
 }
 
 const formatTime = (t) => new Date(t).toLocaleDateString()

@@ -1,8 +1,8 @@
 import request from '@/utils/request'
 
 // 获取我的帖子
-export const getMyPosts = () => {
-  return request.get('/posts/my-posts')
+export const getMyPosts = params => {
+  return request.get('/posts/my-posts', { params })
 }
 
 // 获取个人资料

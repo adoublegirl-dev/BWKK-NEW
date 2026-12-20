@@ -5,7 +5,7 @@ import router from './router'
 
 // Vant组件库
 import { 
-  Button, 
+  Badge, Button,
   Cell, 
   CellGroup, 
   NavBar, 
@@ -45,12 +45,13 @@ import {
 
 // Vant样式
 import 'vant/lib/index.css'
+import './assets/styles/neighborhood.css'
 
 const app = createApp(App)
 
 // 注册Vant组件
 const components = [
-  Button, Cell, CellGroup, NavBar, Tabbar, TabbarItem,
+  Badge, Button, Cell, CellGroup, NavBar, Tabbar, TabbarItem,
   Icon, Toast, Dialog, Field, Form, List, PullRefresh,
   Card, Tag, Image, Uploader, Popup, Picker, Search,
   Loading, Empty, Divider, Grid, GridItem, ActionSheet,

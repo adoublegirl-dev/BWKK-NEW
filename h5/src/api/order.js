@@ -16,8 +16,8 @@ export const confirmOrder = (orderId, data) => {
 }
 
 // 获取我的接单列表
-export const getMyOrders = () => {
-  return request.get('/orders/my-orders')
+export const getMyOrders = params => {
+  return request.get('/orders/my-orders', { params })
 }
 
 // 获取帖子的提交列表（发单人）

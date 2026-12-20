@@ -1,108 +1,39 @@
 <template>
-  <van-tabbar v-model="active" route>
-    <van-tabbar-item icon="home-o" name="home" to="/">首页</van-tabbar-item>
-    <van-tabbar-item name="publish" @click="onPublishClick">
-      <template #icon>
-        <div class="publish-btn">
-          <van-icon name="plus" />
-        </div>
-      </template>
-      <span class="publish-label">发布</span>
-    </van-tabbar-item>
-    <van-tabbar-item icon="user-o" name="profile" to="/profile" :dot="orderRedDot">我的</van-tabbar-item>
-  </van-tabbar>
+  <nav class="dock" aria-label="主导航">
+    <router-link v-for="item in links" :key="item.path" :to="item.path" :class="{ publish: item.icon === 'plus' }" @click="backTop(item)">
+      <span><MarkIcon :name="item.icon" :size="item.icon === 'plus' ? 26 : 23"/><i v-if="item.path === '/profile' && orderRedDot" aria-label="有新动态" /></span>
+      {{ item.text }}
+    </router-link>
+  </nav>
 </template>
-
 <script setup>
-import { ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
-import { showConfirmDialog } from 'vant'
-
-const props = defineProps({
-  orderRedDot: {
-    type: Boolean,
-    default: false
-  }
-})
-
+import { useRoute } from 'vue-router'
+import MarkIcon from './MarkIcon.vue'
+defineProps({ orderRedDot: Boolean })
 const route = useRoute()
-const router = useRouter()
-const authStore = useAuthStore()
-
-// 使用 name 字符串匹配，与 van-tabbar-item 的 name 一致
-const active = ref('home')
-
-// 根据路由设置激活状态
-watch(() => route.path, (path) => {
-  if (path === '/') {
-    active.value = 'home'
-  } else if (path === '/profile') {
-    active.value = 'profile'
-  } else {
-    active.value = ''
-  }
-}, { immediate: true })
-
-// 发布点击
-const onPublishClick = () => {
-  if (!authStore.isLoggedIn) {
-    showConfirmDialog({
-      title: '提示',
-      message: '请先登录后再发布需求',
-      confirmButtonText: '去登录',
-      cancelButtonText: '取消'
-    }).then(() => {
-      router.push('/login')
-    }).catch(() => {})
-    active.value = ''
-    return
-  }
-  router.push('/post/create')
-  // 发布页返回后恢复之前的激活状态
-  setTimeout(() => {
-    if (route.path === '/') active.value = 'home'
-    else if (route.path === '/profile') active.value = 'profile'
-  }, 300)
+const links = [
+  { path: '/', text: '广场', icon: 'plaza' },
+  { path: '/my/orders', text: '接单', icon: 'tasks' },
+  { path: '/post/create', text: '发布', icon: 'plus' },
+  { path: '/shop', text: '商城', icon: 'bag' },
+  { path: '/profile', text: '我的', icon: 'me' },
+]
+function backTop(item) {
+  if (route.path === item.path) window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 </script>
-
 <style scoped>
-.publish-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  background: linear-gradient(135deg, #07c160, #10b981);
-  color: white;
-  border-radius: 50%;
-  box-shadow: 0 2px 8px rgba(7, 193, 96, 0.3);
-  margin-top: -8px;
-}
-
-.publish-btn .van-icon {
-  font-size: 20px;
-}
-
-.publish-label {
-  display: block;
-  margin-top: 2px;
-}
-
-/* 确保 tabbar 不会裁切发布按钮上浮的部分 */
-:deep(.van-tabbar) {
-  overflow: visible;
-  padding-top: 4px;
-}
-
-:deep(.van-tabbar-item:nth-child(2)) {
-  color: #07c160;
-}
-
-/* 让发布按钮的图标区域有足够空间 */
-:deep(.van-tabbar-item:nth-child(2) .van-tabbar-item__icon) {
-  height: auto;
-  font-size: inherit;
+.dock{position:fixed;z-index:20;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,630px);display:flex;align-items:center;background:#fffffff5;backdrop-filter:blur(16px);border-top:1px solid var(--edge);padding:6px 5px calc(5px + env(safe-area-inset-bottom));box-shadow:0 -8px 32px #16392e09}
+a{flex:1;display:grid;justify-items:center;gap:3px;color:var(--dim);font-size:11px;line-height:16px}
+span{position:relative;display:grid;place-items:center;height:26px;transition:transform .2s}
+a:active span{transform:scale(.9)}
+i{position:absolute;top:0;right:-4px;width:9px;height:9px;border:1px solid white;background:#ef643c;border-radius:10px}
+.router-link-exact-active,.publish{font-weight:700;color:var(--pine)}
+.publish span{margin-top:-17px;height:43px;width:51px;border-radius:18px;color:white;background:var(--pine);box-shadow:0 4px 14px #00695730}
+@media(min-width:660px){.dock{bottom:14px;border-radius:26px;border:1px solid var(--edge);box-shadow:0 10px 45px #17393220}a{display:flex;gap:8px;align-items:center;justify-content:center;height:44px;font-size:14px}.publish{border-radius:18px;background:var(--pine);color:white}.publish span{margin:0;width:auto;box-shadow:none}}
+@media(min-width:980px){
+  .at-home .dock { top:17px; bottom:auto; left:calc(50% - 210px); width:545px; transform:none; padding:0; height:48px; border:none; background:none; box-shadow:none; backdrop-filter:none }
+  .at-home a:not(.publish):hover { color:var(--pine) }
+  .at-home .publish{border-radius:15px;height:40px}
 }
 </style>

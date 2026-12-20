@@ -17,5 +17,5 @@ export const extendUrgent = (postId, extraDuration) => {
 
 // 获取有效加急帖列表
 export const getActiveUrgentPosts = () => {
-  return request.get('/posts/urgent/active')
+  return request.get('/posts/urgent/active', { inlineError: true })
 }

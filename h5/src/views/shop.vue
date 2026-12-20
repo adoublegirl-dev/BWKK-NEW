@@ -5,10 +5,10 @@
     <!-- 搜索 + 视图切换 -->
     <div class="shop-header">
       <div class="search-wrapper">
-        <van-field v-model="searchKeyword" placeholder="搜索商品" class="search-input" @keyup.enter="onSearch" />
-        <div class="search-btn" @click="onSearch">搜索</div>
+        <van-field v-model="searchKeyword" placeholder="搜索商品" class="search-input" clearable @clear="onSearchCancel" @keyup.enter="onSearch" />
+        <button class="search-btn" @click="onSearch">搜索</button>
       </div>
-      <van-icon :name="viewMode === 'grid' ? 'bars' : 'apps-o'" class="view-toggle" @click="toggleView" />
+      <button class="view-toggle" aria-label="切换商品布局" @click="toggleView"><van-icon :name="viewMode === 'grid' ? 'bars' : 'apps-o'" /></button>
     </div>
 
     <!-- 分类导航 -->
@@ -39,10 +39,10 @@
 
     <!-- 商品列表 -->
     <van-pull-refresh v-model="refreshing" @refresh="onRefresh">
-      <van-list v-model:loading="loading" :finished="finished" finished-text="没有更多了" @load="onLoad">
+      <van-list v-model:loading="loading" :finished="finished" :finished-text="products.length ? '已经到底了' : ''" v-model:error="failed" error-text="加载失败，点此重试" :immediate-check="false" @load="onLoad">
         <!-- 网格视图 -->
         <div v-if="viewMode === 'grid'" class="product-grid">
-          <div v-for="item in products" :key="item.id" class="product-card-grid" @click="goToDetail(item)">
+          <div v-for="item in products" :key="item.id" class="product-card-grid" role="link" tabindex="0" @keydown.enter="goToDetail(item)" @click="goToDetail(item)">
             <div class="product-img-grid">
               <van-image v-if="getFirstImage(item.images)" :src="getFirstImage(item.images)" fit="cover" width="100%" height="100%" />
               <van-icon v-else name="gift-o" size="48" color="#ccc" />
@@ -60,7 +60,7 @@
 
         <!-- 列表视图 -->
         <div v-else class="product-list">
-          <div v-for="item in products" :key="item.id" class="product-card-list" @click="goToDetail(item)">
+          <div v-for="item in products" :key="item.id" class="product-card-list" role="link" tabindex="0" @keydown.enter="goToDetail(item)" @click="goToDetail(item)">
             <div class="product-img-list">
               <van-image v-if="getFirstImage(item.images)" :src="getFirstImage(item.images)" fit="cover" width="80" height="80" radius="8" />
               <van-icon v-else name="gift-o" size="40" color="#ccc" />
@@ -79,7 +79,7 @@
           </div>
         </div>
 
-        <van-empty v-if="products.length === 0 && !loading" description="暂无商品" />
+        <van-empty v-if="products.length === 0 && finished" description="暂无商品" />
       </van-list>
     </van-pull-refresh>
   </div>
@@ -88,7 +88,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { showToast } from 'vant'
+import { useFeed } from '@/utils/useFeed'
 import { getShopProducts, getCategories } from '@/api/shop'
 
 const router = useRouter()
@@ -96,12 +96,14 @@ const searchKeyword = ref('')
 const viewMode = ref('grid')
 const currentCategory = ref(null)
 const currentSort = ref('latest')
-const products = ref([])
+const keyword = ref('')
 const categories = ref([])
-const loading = ref(false)
-const finished = ref(false)
-const refreshing = ref(false)
-const page = ref(1)
+const { rows:products, loading, refreshing, finished, failed, onLoad, onRefresh, reset } = useFeed(params => getShopProducts({
+  ...params,
+  sort:currentSort.value,
+  keyword:keyword.value || undefined,
+  categoryId:currentCategory.value || undefined,
+}), 10)
 
 const sortOptions = [
   { label: '最新', value: 'latest' },
@@ -111,10 +113,12 @@ const sortOptions = [
 ]
 
 function onClickLeft() {
-  router.back()
+  if (window.history.state?.back) router.back()
+  else router.replace('/')
 }
 
 function getFirstImage(imagesStr) {
+  if (Array.isArray(imagesStr)) return imagesStr[0] || ''
   if (!imagesStr) return ''
   try {
     const arr = JSON.parse(imagesStr)
@@ -137,73 +141,26 @@ async function loadCategories() {
   }
 }
 
-async function loadProducts() {
-  try {
-    const params = {
-      page: page.value,
-      pageSize: 10,
-      sort: currentSort.value,
-      keyword: searchKeyword.value || undefined,
-      categoryId: currentCategory.value || undefined,
-    }
-    const res = await getShopProducts(params)
-    const list = Array.isArray(res) ? res : (res.list || [])
-
-    if (page.value === 1) {
-      products.value = list
-    } else {
-      products.value.push(...list)
-    }
-
-    if (list.length < 10) {
-      finished.value = true
-    }
-    page.value++
-  } catch (e) {
-    showToast('加载失败')
-    finished.value = true
-  } finally {
-    loading.value = false
-    refreshing.value = false
-  }
-}
-
-function onRefresh() {
-  page.value = 1
-  finished.value = false
-  loadProducts()
-}
-
-function onLoad() {
-  loadProducts()
-}
-
 function onSearchCancel() {
   searchKeyword.value = ''
   onSearch()
 }
 
 function onSearch() {
-  page.value = 1
-  products.value = []
-  finished.value = false
-  loadProducts()
+  keyword.value = searchKeyword.value.trim()
+  reset()
 }
 
 function onSortChange(sort) {
+  if (currentSort.value === sort) return
   currentSort.value = sort
-  page.value = 1
-  products.value = []
-  finished.value = false
-  loadProducts()
+  reset()
 }
 
 function onCategoryChange(catId) {
+  if (currentCategory.value === catId) return
   currentCategory.value = catId
-  page.value = 1
-  products.value = []
-  finished.value = false
-  loadProducts()
+  reset()
 }
 
 function goToDetail(item) {

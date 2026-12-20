@@ -2,9 +2,11 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#f5f7f4">
+  <link rel="icon" type="image/svg+xml" href="/look.svg">
   <title>帮我看看</title>
   <!-- 高德地图安全密钥配置（必须在加载JS API之前） -->
   <script>
@@ -12,8 +14,10 @@
       securityJsCode: '88d77365264321b11cfbf5e8384cb38c'
     }
   </script>
-  <!-- 高德地图JS API -->
+  <!-- 只在用户主动定位或选择地点时加载，不阻塞首页 -->
+  <template id="map-sdk">
   <script src="https://webapi.amap.com/maps?v=2.0&key=e50d9c6443b529d61b37260ce2618bc0&plugin=AMap.Geocoder,AMap.PlaceSearch"></script>
+  </template>
 </head>
 <body>
   <div id="app"></div>

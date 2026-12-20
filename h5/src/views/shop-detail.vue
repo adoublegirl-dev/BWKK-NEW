@@ -29,7 +29,7 @@
       <van-cell-group inset class="info-group">
         <van-cell title="剩余数量" :value="`${product.remainingCount}件`" />
         <van-cell title="已兑换" :value="`${product.exchangedCount}件`" />
-        <van-cell v-if="product.validFrom" title="可兑日期" :value="formatDate(product.validFrom) + ' ~ ' + formatDate(product.validUntil)" />
+        <van-cell v-if="product.validFrom || product.validUntil" title="可兑日期" :value="(formatDate(product.validFrom) || '即日') + ' 至 ' + (formatDate(product.validUntil) || '长期有效')" />
         <van-cell v-if="locationText" title="地区" :value="locationText" />
         <van-cell v-if="product.category" title="分类" :value="product.category?.name || '-'" />
       </van-cell-group>
@@ -42,14 +42,16 @@
     </div>
 
     <!-- 加载中 -->
+    <van-empty v-else-if="failed" description="暂时无法加载商品"><van-button @click="loadProduct">重新加载</van-button></van-empty>
     <div v-else class="loading-box">
       <van-loading size="24px" vertical>加载中...</van-loading>
     </div>
 
     <!-- 底部兑换按钮 -->
-    <div class="bottom-bar">
+    <div v-if="product" class="bottom-bar">
       <div class="points-info">
-        可用积分: <span class="my-points">{{ authStore.availablePoints }}</span>
+        <template v-if="authStore.isLoggedIn">可用积分 <span class="my-points">{{ authStore.availablePoints }}</span></template>
+        <template v-else>登录后查看积分</template>
       </div>
       <van-button
         round
@@ -81,7 +83,7 @@ const exchanging = ref(false)
 const imageList = computed(() => {
   if (!product.value?.images) return []
   try {
-    return JSON.parse(product.value.images)
+    return Array.isArray(product.value.images) ? product.value.images : JSON.parse(product.value.images)
   } catch {
     return []
   }
@@ -96,13 +98,14 @@ const canExchange = computed(() => {
   if (!product.value) return false
   if (product.value.status !== 'active') return false
   if (product.value.remainingCount <= 0) return false
-  return authStore.availablePoints >= product.value.pointsPrice
+  return !authStore.isLoggedIn || authStore.availablePoints >= product.value.pointsPrice
 })
 
 const exchangeBtnText = computed(() => {
   if (!product.value) return '加载中...'
   if (product.value.status !== 'active') return '已下架'
   if (product.value.remainingCount <= 0) return '已售罄'
+  if (!authStore.isLoggedIn) return '登录后兑换'
   if (authStore.availablePoints < product.value.pointsPrice) return '积分不足'
   return '立即兑换'
 })
@@ -116,17 +119,21 @@ function formatDate(d) {
   return new Date(d).toLocaleDateString('zh-CN')
 }
 
+const failed = ref(false)
 async function loadProduct() {
+  failed.value = false
   try {
     const id = route.params.id
     const res = await getShopProductDetail(id)
     product.value = res
   } catch (e) {
-    showFailToast('加载失败')
+    failed.value = true
   }
 }
 
 async function handleExchange() {
+  if (!authStore.isLoggedIn) return router.push({path:'/login',query:{redirect:route.fullPath}})
+  if (exchanging.value || !canExchange.value) return
   try {
     await showConfirmDialog({
       title: '确认兑换',
@@ -138,11 +145,8 @@ async function handleExchange() {
     await exchangeProduct(product.value.id)
     showSuccessToast('兑换成功')
     // 刷新用户积分
-    authStore.fetchUserInfo()
-    // 1.5秒后跳转到已兑换页
-    setTimeout(() => {
-      window.location.replace('/my/exchanges')
-    }, 1500)
+    authStore.fetchUserInfo().catch(() => {})
+    router.replace('/my/exchanges')
   } catch (e) {
     if (e !== 'cancel') {
       showFailToast(e.message || '兑换失败')

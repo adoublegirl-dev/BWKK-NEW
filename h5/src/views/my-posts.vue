@@ -2,7 +2,7 @@
   <div class="my-posts-page">
     <van-nav-bar title="我的帖子" left-arrow @click-left="onClickLeft" />
     <van-pull-refresh v-model="refreshing" @refresh="onRefresh">
-      <van-list v-model:loading="loading" :finished="finished" finished-text="没有更多了" @load="onLoad">
+      <van-list v-model:loading="loading" :finished="finished" :finished-text="postList.length ? '已经到底了' : ''" v-model:error="failed" error-text="加载失败，点此重试" :immediate-check="false" @load="onLoad">
         <div class="post-list">
           <div
             v-for="post in postList"
@@ -18,16 +18,16 @@
             />
           </div>
         </div>
-        <van-empty v-if="postList.length === 0 && !loading" description="暂无帖子" />
+        <van-empty v-if="postList.length === 0 && finished" description="暂无帖子" />
       </van-list>
     </van-pull-refresh>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { computed } from 'vue'
+import { useFeed } from '@/utils/useFeed'
 import { useRouter } from 'vue-router'
-import { showToast } from 'vant'
 import PostCard from '@/components/PostCard.vue'
 import { getMyPosts } from '@/api/user'
 import { useAuthStore } from '@/stores/auth'
@@ -35,28 +35,9 @@ import { useAuthStore } from '@/stores/auth'
 const router = useRouter()
 const authStore = useAuthStore()
 const currentUserId = computed(() => authStore.userInfo?.id || '')
-const postList = ref([])
-const loading = ref(false)
-const finished = ref(false)
-const refreshing = ref(false)
+const { rows:postList, loading, refreshing, finished, failed, onLoad, onRefresh } = useFeed(getMyPosts)
 
-onMounted(() => loadPosts())
 
-const loadPosts = async () => {
-  loading.value = true
-  try {
-    const res = await getMyPosts()
-    postList.value = res?.list || (Array.isArray(res) ? res : [])
-    finished.value = true
-  } catch (error) {
-    showToast('加载失败')
-  } finally {
-    loading.value = false
-  }
-}
-
-const onRefresh = () => { refreshing.value = true; loadPosts().then(() => refreshing.value = false) }
-const onLoad = () => {}
 const goToDetail = (post) => router.push(`/post/${post.id}`)
 const onClickLeft = () => router.back()
 </script>
@@ -69,7 +50,7 @@ const onClickLeft = () => router.back()
 }
 .post-badge {
   position: absolute;
-  top: 8px;
+  top: -5px;
   right: 8px;
 }
 </style>

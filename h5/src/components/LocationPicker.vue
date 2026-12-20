@@ -26,13 +26,16 @@
         v-model="searchKeyword"
         placeholder="搜索地点"
         @search="onSearch"
+        :disabled="loading"
       />
       
       <div class="location-actions">
+        <van-button size="small" native-type="button" @click="onSearch" :loading="loading" style="margin-right:10px">搜索地点</van-button>
         <van-button 
           size="small" 
           type="primary" 
           icon="location-o"
+          native-type="button"
           @click="getCurrentLocation"
           :loading="locating"
         >
@@ -71,6 +74,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import { loadMap } from '@/utils/map'
 import { showToast, showSuccessToast, showFailToast } from 'vant'
 
 const props = defineProps({
@@ -104,6 +108,7 @@ const displayValue = computed(() => {
 
 // 弹窗打开时重置状态
 const onPickerOpen = () => {
+  loadMap()
   searchKeyword.value = ''
   poiList.value = []
   loading.value = false
@@ -128,6 +133,10 @@ const onSearch = async () => {
   poiList.value = []
   
   try {
+    if (!await loadMap()) {
+      showToast('地图服务暂不可用，请试试当前位置')
+      return
+    }
     // 使用高德地图POI搜索
     const result = await searchPOI(searchKeyword.value)
     poiList.value = result
@@ -187,7 +196,7 @@ const getCurrentLocation = async () => {
     let address = ''
     
     // 反向地理编码获取实际地址（确保插件已加载）
-    if (window.AMap) {
+    if (await loadMap()) {
       try {
         const addr = await reverseGeocode(position.latitude, position.longitude)
         if (addr && addr.name) {

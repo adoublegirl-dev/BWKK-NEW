@@ -90,7 +90,7 @@ const saving = ref(false)
 const avatarInput = ref(null)
 
 const avatarDisplay = computed(() => {
-  return form.value.avatarUrl || 'https://img.yzcdn.cn/vant/cat.jpeg'
+  return form.value.avatarUrl || '/look.svg'
 })
 
 onMounted(async () => {
@@ -198,7 +198,7 @@ const handleSave = async () => {
   padding: 0 16px;
 }
 
-:::deep(.van-cell-group--inset) {
+:deep(.van-cell-group--inset) {
   border-radius: 12px;
   overflow: hidden;
 }

@@ -123,9 +123,7 @@ const router = createRouter({
 // 路由守卫
 router.beforeEach((to, from, next) => {
   // 设置页面标题
-  if (to.meta.title) {
-    document.title = to.meta.title
-  }
+  document.title = to.meta.title || '帮我看看'
 
   // 检查是否需要登录
   const authStore = useAuthStore()

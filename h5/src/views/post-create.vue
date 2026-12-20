@@ -5,23 +5,24 @@
       left-arrow
       @click-left="onClickLeft"
     />
-    
+
     <van-form @submit="onSubmit" class="post-form">
+      <h2 class="form-step">想请人看什么？</h2>
       <van-cell-group inset>
         <van-field
           v-model="form.title"
           name="title"
           label="标题"
-          placeholder="输入任务标题（选填）"
+          placeholder="例如：北门还在排队吗？（选填）"
           maxlength="50"
           show-word-limit
         />
-        
+
         <van-field
           v-model="form.description"
           name="description"
           label="任务描述"
-          placeholder="请详细描述需要帮忙查看的内容..."
+          placeholder="说清想确认的细节。别留下手机号、取件码等私人信息。"
           rows="4"
           autosize
           type="textarea"
@@ -30,7 +31,7 @@
           :rules="[{ required: true, message: '请填写任务描述' }]"
         />
       </van-cell-group>
-      
+
       <van-cell-group inset class="mt-12">
         <LocationPicker
           v-model="form.location"
@@ -38,7 +39,8 @@
           placeholder="选择位置"
         />
       </van-cell-group>
-      
+
+      <h2 class="form-step">奖励与截止时间</h2>
       <van-cell-group inset class="mt-12">
         <van-field
           v-model="form.rewardAmount"
@@ -58,24 +60,24 @@
             </span>
           </template>
         </van-field>
-        
+
         <!-- 补偿设置：只在积分模式且非代金券时显示 -->
         <template v-if="showCompensateFields">
           <van-field
             v-model="form.compensateRate"
             name="compensateRate"
             label="补偿比例"
-            placeholder="0-100"
+            placeholder="0-10"
             type="digit"
             :rules="[
-              { validator: validateRate, message: '补偿比例须在0-100之间' }
+              { validator: validateRate, message: '补偿比例须在0-10之间' }
             ]"
           >
             <template #right-icon>
               <span>%</span>
             </template>
           </van-field>
-          
+
           <van-field
             v-if="effectiveCompensateRate > 0"
             v-model="form.maxCompensateCount"
@@ -91,12 +93,12 @@
               <span class="rate-hint">人</span>
             </template>
           </van-field>
-          
+
           <!-- 冻结预览 -->
           <van-cell v-if="freezePreview > 0" title="将冻结积分" :value="freezePreview" class="freeze-preview" />
           <van-cell v-if="compensatePreview > 0" title="其中补偿预算" :value="compensatePreview" class="freeze-preview" />
         </template>
-        
+
         <van-field
           v-model="deadlineText"
           name="deadline"
@@ -108,7 +110,7 @@
           :rules="[{ required: true, message: '请选择截止时间' }]"
         />
       </van-cell-group>
-      
+
       <!-- 商家专属选项 -->
       <van-cell-group v-if="isMerchant" inset class="mt-12">
         <van-cell title="帖子类型" value="商家任务" />
@@ -155,14 +157,14 @@
           />
         </van-popup>
       </van-cell-group>
-      
+
       <div class="submit-btn">
         <van-button round block type="primary" native-type="submit" :loading="submitting">
           发布任务
         </van-button>
       </div>
     </van-form>
-    
+
     <!-- 截止时间选择器 -->
     <van-popup v-model:show="showDeadlinePicker" position="bottom" round>
       <van-picker
@@ -173,7 +175,7 @@
         title="选择截止时间"
       />
     </van-popup>
-    
+
     <!-- 商家：选中方式选择器 -->
     <van-popup v-model:show="showSelectionModePicker" position="bottom" round>
       <van-picker
@@ -184,7 +186,7 @@
         title="选择选中方式"
       />
     </van-popup>
-    
+
     <!-- 商家：奖励类型选择器 -->
     <van-popup v-model:show="showRewardTypePicker" position="bottom" round>
       <van-picker
@@ -205,10 +207,12 @@ import { useAuthStore } from '@/stores/auth'
 import { createPost, getVoucherBatches, getVoucherBatchesAvailableQuantities } from '@/api/post'
 import LocationPicker from '@/components/LocationPicker.vue'
 
+import { useRouter } from 'vue-router'
+const router = useRouter()
 const authStore = useAuthStore()
 const isMerchant = computed(() => authStore.userInfo?.role === 'merchant')
 
-const voucherBatchColumns = computed(() => 
+const voucherBatchColumns = computed(() =>
   voucherBatches.value.map(b => ({
     text: b.displayLabel || b.name,
     value: b.id
@@ -327,7 +331,7 @@ const validateReward = (val) => {
 // 验证补偿比例
 const validateRate = (val) => {
   const rate = parseInt(val) || 0
-  return rate >= 0 && rate <= 100
+  return rate >= 0 && rate <= 10
 }
 
 // 验证最大补偿人数
@@ -352,7 +356,7 @@ const onDeadlineConfirm = ({ selectedOptions }) => {
   const hours = selectedOptions[0].value
   const deadline = new Date()
   deadline.setHours(deadline.getHours() + hours)
-  
+
   form.value.deadline = deadline.toISOString()
   deadlineText.value = selectedOptions[0].text
   showDeadlinePicker.value = false
@@ -370,7 +374,7 @@ const onRewardTypeConfirm = ({ selectedOptions }) => {
   form.value.rewardType = selectedOptions[0].value
   rewardTypeText.value = selectedOptions[0].text
   showRewardTypePicker.value = false
-  
+
   // 切换到代金券时，清零补偿设置并加载批次
   if (form.value.rewardType === 'voucher') {
     form.value.compensateRate = ''
@@ -391,7 +395,6 @@ async function loadVoucherBatches() {
     const res = await getVoucherBatches({ pageSize: 100 })
     const rawBatches = Array.isArray(res) ? res : (res.data || res.list || [])
     const batches = rawBatches.filter(b => b.status === 'active')
-    console.log('[POST-CREATE] 加载的代金券批次:', batches.length, '个')
     try {
       const availRes = await getVoucherBatchesAvailableQuantities()
       const availList = Array.isArray(availRes) ? availRes : (availRes.data || [])
@@ -406,8 +409,7 @@ async function loadVoucherBatches() {
         availableQty: availMap[b.id] !== undefined ? availMap[b.id] : (b.totalQuantity - (b.distributedQty || 0)),
         displayLabel: b.name + ' (可用:' + (availMap[b.id] !== undefined ? availMap[b.id] : (b.totalQuantity - (b.distributedQty || 0))) + '/' + b.totalQuantity + ')'
       })).filter(b => b.availableQty > 0)
-      console.log('[POST-CREATE] 筛选后有可用库存的批次:', voucherBatches.value.length, '个')
-    } catch (e2) {
+      } catch (e2) {
       console.error('获取可用数量失败', e2)
       voucherBatches.value = batches.filter(b => (b.totalQuantity - (b.distributedQty || 0)) > 0)
     }
@@ -418,6 +420,7 @@ async function loadVoucherBatches() {
 
 async function loadAndShowVoucherBatches() {
   await loadVoucherBatches()
+  if (!voucherBatches.value.length) return showFailToast('暂无可用代金券批次')
   showVoucherBatchPicker.value = true
 }
 
@@ -436,10 +439,9 @@ const onVoucherBatchConfirm = ({ selectedOptions }) => {
 
 const onSubmit = async () => {
   submitting.value = true
-  
+
   try {
-    console.log('[POST-CREATE] 开始提交任务...')
-    
+
     const data = {
       title: form.value.title || '帮我看看',
       description: form.value.description,
@@ -453,7 +455,7 @@ const onSubmit = async () => {
       compensateMode: 'first_n',
       deadline: form.value.deadline
     }
-    
+
     // 商家附加字段
     if (isMerchant.value) {
       data.postType = 'merchant'
@@ -467,13 +469,11 @@ const onSubmit = async () => {
         data.maxCompensateCount = 0
       }
     }
-    
+
     const result = await createPost(data)
-    console.log('[POST-CREATE] API调用成功:', result)
     submitting.value = false
     showSuccessToast('发布成功')
-    console.log('[POST-CREATE] 准备跳转首页...')
-    window.location.replace('/')
+    router.replace({ path: '/', query: { refresh: '1' } })
   } catch (error) {
     console.error('[POST-CREATE] 提交失败:', error)
     submitting.value = false
@@ -482,7 +482,8 @@ const onSubmit = async () => {
 }
 
 const onClickLeft = () => {
-  window.history.back()
+  if (window.history.state?.back) router.back()
+  else router.replace('/')
 }
 </script>
 
