@@ -16,6 +16,21 @@
 .intro p { margin:12px 0 28px; font-size:16px; color:#3e6158; letter-spacing:.055em }
 .panorama form { border-radius:17px; background:white; padding:6px; padding-left:17px; width:min(47%,450px); height:56px; box-shadow:0 5px 20px #103d3320; color:var(--dim); gap:10px }
 .panorama form:focus-within { outline:2px solid var(--pine) }
+/* 推广与搜索分区，标题、控件、输入框不覆盖图片。默认街景保持原样。 */
+.panorama.promoted { background:linear-gradient(112deg,#faf4dd,#e4f1e7); padding:0; height:clamp(258px,26vw,298px); display:grid; grid-template-columns:47% 53%; grid-template-rows:1fr 1fr; align-items:end }
+.panorama.promoted::before,.panorama.promoted::after { content:none }
+.promoted .rotation-swipe { grid-column:2; grid-row:1 / 3; margin:14px 14px 14px 0; height:calc(100% - 28px); align-self:start }
+.promoted .intro { margin:0 7% 0 9%; grid-area:1 / 1 }
+.promoted .intro h2 { font-size:clamp(29px,3.65vw,45px) }
+.promoted .intro p { margin-bottom:0; font-size:15px }
+.panorama.promoted form { grid-area:2 / 1; align-self:start; margin:24px 7% 0 9%; width:84% }
+@media(max-width:760px){
+  .square .panorama.promoted { display:block; height:auto; background:none; box-shadow:none; overflow:visible; margin-bottom:18px }
+  .promoted .intro { display:none }
+  .panorama.promoted .rotation-swipe { height:calc(clamp(144px,45vw,236px) + var(--rail)); margin:0 }
+  .square .panorama.promoted form { position:static; width:100%; height:48px; margin:12px 0 0; border:1px solid var(--edge); box-shadow:0 3px 10px #12382c06 }
+  .promoted + .columns { margin-top:0 }
+}
 .panorama input { min-width:0; flex:1; border:0; padding:0; outline:none; background:none; font-size:16px; color:var(--ink) }
 input::placeholder { color:#758782 }
 input::-webkit-search-cancel-button { display:none }

@@ -8,7 +8,8 @@
       <button class="help" @click="guide = true" aria-label="使用指南"><MarkIcon name="guide"/><span>使用指南</span></button>
     </header>
 
-    <section class="panorama" aria-label="搜索需求">
+    <section class="panorama" :class="{ promoted: hasRotation }" aria-label="搜索需求">
+      <RotationSwipe ref="rotation" @available="hasRotation = $event" />
       <div class="intro">
         <h2>出发前，先问问<span>。</span></h2>
         <p>让路过的人，捎来答案。</p>
@@ -35,7 +36,6 @@
             <button v-for="s in sorts" :key="s.id" :aria-pressed="sort===s.id" @click="sortBy(s.id)">{{ s.text }}</button>
           </div>
         </div>
-        <RotationSwipe v-if="channel === 'merchant' && !keyword" />
         <button v-if="keyword" class="query" @click="search('')">搜索「{{ keyword }}」<MarkIcon name="close" :size="15"/></button>
         <van-pull-refresh v-model="refreshing" @refresh="refresh">
           <van-list v-model:loading="loading" :finished="finished" :error="failed" error-text="" :immediate-check="false" :offset="180" @load="loadMore" :finished-text="posts.length ? '已经到底了' : ''">
@@ -98,6 +98,8 @@ const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
 const guide = ref(false)
+const rotation = ref(null)
+const hasRotation = ref(false)
 const hint = ref(!localStorage.getItem('bwkk.guide.v2'))
 function dismiss() {
   hint.value = false
@@ -133,6 +135,7 @@ let locationIntent = 0
 let urgentVersion = 0
 
 function refresh() {
+  rotation.value?.reload()
   const version = ++urgentVersion
   getActiveUrgentPosts().then(rows => {
     if (version === urgentVersion) activeUrgent.value = Array.isArray(rows) ? rows : []
@@ -198,6 +201,7 @@ onActivated(() => {
     router.replace('/')
     resetHome()
   } else if (!seen) refresh()
+  else rotation.value?.reload()
   seen = true
 })
 function leave(){
