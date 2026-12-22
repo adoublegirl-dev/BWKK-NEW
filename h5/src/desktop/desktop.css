@@ -1,0 +1,112 @@
+/* Only mounted for wide screens. Leave the mobile shell, dock and sheets alone. */
+@media (min-width:960px) {
+  #app .shell.pc {
+    --rail-w:clamp(204px,16.5vw,248px);
+    --pc-gap:clamp(24px,3vw,56px);
+    --pc-max:1216px;
+    --pc-pad:max(var(--pc-gap), (100vw - var(--rail-w) - var(--pc-max)) / 2);
+    --nav-space:0px;
+    --surface-radius:18px;
+    --pc-top:80px;
+    padding:0 var(--pc-pad) 40px calc(var(--rail-w) + var(--pc-pad));
+    background:#f5f7f5;
+    min-height:100vh;
+  }
+  .pc-rail,.pc-rail a,.pc-rail button,.pc-top,.pc-top > div,.pc-top a,.pc-caption button { display:flex; align-items:center }
+  #app .pc .pc-rail { position:fixed; top:0; left:0; bottom:0; width:var(--rail-w); background:#fff; border-right:1px solid var(--edge); flex-direction:column; align-items:stretch; padding:0 clamp(16px,1.5vw,26px) 20px; overflow-y:auto; scrollbar-width:thin; z-index:22 }
+  .pc-logo { height:var(--pc-top); flex:none; font-size:23px; font-weight:850; letter-spacing:-1px; gap:9px; padding-left:10px }
+  .pc-rail .pc-create { margin:14px 0 2px; justify-content:center; gap:8px; background:var(--pine); color:white; flex:none; height:46px; border-radius:14px; font-size:15px; font-weight:600; box-shadow:0 5px 14px #00695718 }
+  .pc-create:hover { background:#005847 }
+  .pc-rail nav { flex:1; padding-bottom:28px }
+  .pc-rail h2 { font-size:12px; color:#788981; font-weight:500; margin:29px 15px 11px; letter-spacing:.06em }
+  .pc-rail nav a,.pc-rail .pc-guide { margin-top:4px; min-height:44px; gap:13px; padding:0 15px; font-size:15px; font-weight:500; color:#405650; border-radius:12px }
+  .pc-rail nav a:hover,.pc-rail .pc-guide:hover { background:#f4f7f5; color:var(--pine) }
+  .pc-rail nav a.current { font-weight:700; color:var(--pine); background:#e3f2eb }
+  .pc-rail .pc-guide { flex:none; color:var(--dim); font-size:14px }
+  .pc-top { height:var(--pc-top); justify-content:space-between; z-index:19; position:sticky; top:0; background:rgba(245,247,245,.96); backdrop-filter:blur(14px); margin:0 calc(-1 * var(--pc-gap)); padding:0 var(--pc-gap) }
+  .pc-caption h1 { font-size:23px; font-weight:740; letter-spacing:-.035em }
+  .pc-back { height:36px; width:36px; margin-right:14px; border-radius:12px; justify-content:center; color:var(--pine); background:#fff; border:1px solid var(--edge) }
+  .pc-back:hover { background:#e3f2eb }
+  .pc-identity { gap:23px; font-size:14px }
+  .pc-balance { color:#8a571e; gap:7px; font-weight:600; font-variant-numeric:tabular-nums }
+  .pc-balance svg { color:#bc7720 }
+  .pc-user { gap:10px; height:42px }
+  .pc-user:hover,.pc-balance:hover { color:var(--pine) }
+  .pc-user b { max-width:155px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600 }
+  .pc-user span { display:flex; position:relative }
+  .pc-user img { border-radius:50%; object-fit:cover; background:#fff; border:1px solid var(--edge) }
+  .pc-user i { position:absolute; width:10px; height:10px; background:#e26337; border:2px solid #fff; top:0; right:0; border-radius:50% }
+  .pc-user svg:last-child { color:var(--dim) }
+  #app .pc :focus-visible { outline:2px solid #249d85; outline-offset:3px }
+  #app .pc .van-field input:focus, #app .pc .van-field textarea:focus, #app .pc form[role=search] input:focus { outline:0 }
+  #app .pc .van-field:focus-within { background:#f4faf7 }
+  #app .pc .van-nav-bar { display:none }
+  #app .shell.pc > [class$='-page'] { min-height:0; width:100%; max-width:none; margin:0; background:transparent; padding-bottom:0 }
+  #app .pc .van-button { transition:background .18s,filter .18s,transform .18s }
+  #app .pc .van-button:not([disabled]):hover { filter:brightness(.96) }
+  #app .pc .van-button:not([disabled]):active { transform:translateY(1px) }
+  #app .pc .van-cell--clickable:hover { background:#f5faf7 }
+  #app .pc .van-pull-refresh { overflow:visible }
+  #app .pc .van-pull-refresh__head { display:none }
+  #app .pc .van-cell__title, #app .pc .van-cell__value { min-width:0; overflow-wrap:anywhere }
+  #app .pc .van-cell { --van-cell-horizontal-padding:22px; --van-cell-vertical-padding:17px }
+  /* Square and the two hero states */
+  #app .pc .square { padding:0; margin:0; max-width:none }
+  #app .pc .panorama { padding:36px 4.3%; border-radius:22px }
+  #app .pc .intro h2 { font-size:clamp(31px,3vw,44px); line-height:1.23 }
+  #app .pc .intro p { margin:11px 0 22px; font-size:15px }
+  #app .pc .panorama form { min-width:0; padding:6px 6px 6px 17px; height:52px; width:min(52%,456px); box-shadow:0 4px 16px #16382e11; border-radius:15px }
+  #app .pc .panorama form input { font-size:15px }
+  #app .pc .panorama form .bw-primary { font-size:14px; padding-inline:22px; border-radius:11px }
+  #app .pc form kbd { border:1px solid var(--edge); border-radius:5px; line-height:20px; font-size:13px; width:21px; color:var(--dim); text-align:center }
+  #app .pc .panorama.promoted { padding:0; height:clamp(242px,19vw,288px); grid-template-columns:49% 51%; background:linear-gradient(110deg,#fbf3d9,#e4efe7) }
+  #app .pc .promoted .intro p { margin-bottom:0 }
+  #app .pc .promoted form { margin-top:22px; width:84% }
+  #app .pc .rotation-swipe { border-radius:16px; --rail:40px }
+  #app .pc .columns { grid-template-columns:minmax(0,1fr) clamp(250px,22vw,326px); margin-top:24px; gap:clamp(18px,2vw,30px) }
+  #app .pc .filters { align-items:center; margin-bottom:15px; gap:14px }
+  #app .pc .channels button { font-size:17px }
+  #app .pc .pc-location { margin-left:auto; display:flex; align-items:center; gap:5px; font-size:13px; height:36px; max-width:130px; color:var(--pine); overflow:hidden }
+  .pc-location svg { flex:none }
+  #app .pc .sorts button { padding-inline:13px }
+  #app .pc .request-card { padding:19px 23px 16px; border-radius:var(--surface-radius) }
+  #app .pc .request-card .title { margin-top:10px; font-size:18px }
+  #app .pc .request-card .summary { margin-top:4px; font-size:14px }
+  #app .pc .request-card .meta { margin-top:14px; padding-top:12px }
+  #app .pc .request-card .meta>span { font-size:13px }
+  #app .pc .request-card:hover .title { color:var(--pine) }
+  #app .pc .pc-context { align-self:start; min-width:0; position:sticky; top:calc(var(--pc-top) + 6px); display:grid; gap:18px }
+  .pc-context section { padding:22px; border:1px solid var(--edge); border-radius:var(--surface-radius); background:white }
+  .pc-context h3,.pc-explain button,.pc-deadlines span { display:flex; align-items:center; gap:8px }
+  .pc-context h3 { font-size:16px; font-weight:680 }
+  .pc-deadlines svg { color:var(--pine) }
+  .pc-deadlines a { padding:16px 0; display:block; border-bottom:1px solid #edf1ee }
+  .pc-deadlines a:last-child { padding-bottom:0; border:none }
+  .pc-deadlines a:hover { color:var(--pine) }
+  .pc-deadlines strong { display:block; font-size:14px; font-weight:550; line-height:1.55; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+  .pc-deadlines span { margin-top:7px; font-size:12px; justify-content:space-between; color:var(--dim) }
+  .pc-deadlines small { font-size:12px; color:var(--amber) }
+  .pc-context .pc-explain { background:#e5f1eb; border-color:#dcebe2; position:relative }
+  .pc-explain img { position:absolute; top:6px; right:12px; transform:rotate(8deg) }
+  .pc-explain p { font-size:14px; line-height:1.8; margin:18px 0; color:#426257 }
+  .pc-explain button { font-size:14px; color:var(--pine); font-weight:600; padding:3px 0 }
+  .pc-explain button:hover { text-decoration:underline }
+  @media(max-width:1130px){
+    #app .pc .columns {grid-template-columns:minmax(0,1fr) 232px;gap:17px}
+    #app .pc .filters {gap:8px}
+    #app .pc .channels {gap:14px}
+    #app .pc .channels button {font-size:16px}
+    #app .pc .sorts button {padding-inline:9px}
+    #app .pc .pc-location {max-width:95px}
+    .pc-context section {padding:17px}.pc-explain img{width:68px;top:2px}
+    #app .pc .panorama form kbd {display:none}
+    #app .pc .panorama form { width:56% }
+    #app .pc .promoted form { width:84% }
+    #app .pc .panorama form .bw-primary { padding-inline:15px }
+  }
+  @media(max-height:760px){
+    .pc-rail h2 { margin-top:16px;margin-bottom:6px }
+    .pc-rail nav a { min-height:39px }
+    #app .pc .pc-context { position:static }
+  }
+}

@@ -9,7 +9,7 @@
 
     <div class="login-form">
       <!-- 登录/注册 Tab 切换 -->
-      <van-tabs v-model:active="activeTab" animated>
+      <van-tabs v-model:active="activeTab" :animated="!desktop" :key="desktop ? 'wide' : 'compact'">
         <!-- 登录 Tab -->
         <van-tab title="登录">
           <!-- 密码登录模式 -->
@@ -175,7 +175,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, inject } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { showToast, showSuccessToast, showFailToast } from 'vant'
 import { useAuthStore } from '@/stores/auth'
@@ -184,6 +184,7 @@ import { sendEmailCode, verifyEmailCode, loginEmail, loginPassword } from '@/api
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
+const desktop = inject('desktop')
 
 // Tab 状态
 const activeTab = ref(0)

@@ -46,6 +46,8 @@ import {
 // Vant样式
 import 'vant/lib/index.css'
 import './assets/styles/neighborhood.css'
+import './desktop/desktop.css'
+import './desktop/pages.css'
 
 const app = createApp(App)
 

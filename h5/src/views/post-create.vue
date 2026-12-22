@@ -8,7 +8,7 @@
 
     <van-form @submit="onSubmit" class="post-form">
       <h2 class="form-step">想请人看什么？</h2>
-      <van-cell-group inset>
+      <van-cell-group inset class="pc-description">
         <van-field
           v-model="form.title"
           name="title"
@@ -32,7 +32,7 @@
         />
       </van-cell-group>
 
-      <van-cell-group inset class="mt-12">
+      <van-cell-group inset class="mt-12 pc-place">
         <LocationPicker
           v-model="form.location"
           label="位置"
@@ -41,7 +41,7 @@
       </van-cell-group>
 
       <h2 class="form-step">奖励与截止时间</h2>
-      <van-cell-group inset class="mt-12">
+      <van-cell-group inset class="mt-12 pc-reward">
         <van-field
           v-model="form.rewardAmount"
           name="rewardAmount"
@@ -112,7 +112,7 @@
       </van-cell-group>
 
       <!-- 商家专属选项 -->
-      <van-cell-group v-if="isMerchant" inset class="mt-12">
+      <van-cell-group v-if="isMerchant" inset class="mt-12 pc-merchant">
         <van-cell title="帖子类型" value="商家任务" />
         <van-field
           v-model="selectionModeText"

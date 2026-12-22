@@ -1,6 +1,6 @@
 <template>
   <main class="square">
-    <header class="mast">
+    <header v-if="!desktop" class="mast">
       <h1><img src="/look.svg" alt="" width="36" height="36"/>帮我看看</h1>
       <button class="where" @click="locate(false)" :disabled="locating" aria-label="刷新我的位置">
         <MarkIcon name="pin" :size="17"/><span>{{ locating ? '定位中…' : position?.name || '开启定位' }}</span>
@@ -16,8 +16,9 @@
       </div>
       <form role="search" @submit.prevent="search(draft)">
         <MarkIcon name="search" :size="20"/>
-        <input v-model="draft" type="search" aria-label="搜索需求" placeholder="搜地点、标题或需求" maxlength="80" enterkeyhint="search" @input="!$event.target.value && keyword && search('')" />
+        <input ref="searchField" v-model="draft" type="search" aria-label="搜索需求" placeholder="搜地点、标题或需求" maxlength="80" enterkeyhint="search" @input="!$event.target.value && keyword && search('')" />
         <button type="button" v-if="draft" class="wipe" aria-label="清空搜索" @click="search('')"><MarkIcon name="close" :size="15"/></button>
+        <kbd v-if="desktop && !draft" aria-hidden="true">/</kbd>
         <button type="submit" class="bw-primary">搜索</button>
       </form>
     </section>
@@ -32,9 +33,11 @@
           <div class="channels" aria-label="需求类型">
             <button v-for="t in channels" :key="t.id" :aria-pressed="channel===t.id" @click="switchChannel(t.id)">{{ t.text }}</button>
           </div>
+          <button v-if="desktop" class="pc-location" @click="locate(false)" :disabled="locating" title="刷新定位"><MarkIcon name="pin" :size="16"/>{{ locating ? '定位中…' : position?.name || '开启定位' }}</button>
           <div class="sorts" aria-label="排序方式">
             <button v-for="s in sorts" :key="s.id" :aria-pressed="sort===s.id" @click="sortBy(s.id)">{{ s.text }}</button>
           </div>
+          <button v-if="desktop" type="button" class="pc-refresh" title="刷新广场" aria-label="刷新广场" :disabled="loading" @click="refresh"><MarkIcon name="refresh" :size="17"/></button>
         </div>
         <button v-if="keyword" class="query" @click="search('')">搜索「{{ keyword }}」<MarkIcon name="close" :size="15"/></button>
         <van-pull-refresh v-model="refreshing" @refresh="refresh">
@@ -61,7 +64,8 @@
           </div>
         </van-pull-refresh>
       </div>
-      <aside>
+      <DesktopContext v-if="desktop" :posts="posts" @guide="guide=true" />
+      <aside v-else>
         <section class="start">
           <div class="encourage"><MarkIcon name="pin"/><h3>想请人帮忙看看？</h3></div>
           <p>选好地点，留下一个具体问题。有人回复后，你来选出最有用的答案。</p>
@@ -80,7 +84,8 @@
 </template>
 
 <script setup>
-import { computed, onActivated, onDeactivated, onUnmounted, ref, watch } from 'vue'
+import { computed, onActivated, onDeactivated, onUnmounted, ref, watch, inject } from 'vue'
+import DesktopContext from '@/desktop/DesktopContext.vue'
 import { useRouter, useRoute } from 'vue-router'
 import { showToast } from 'vant'
 import PostCard from '@/components/PostCard.vue'
@@ -97,6 +102,17 @@ defineOptions({ name: 'Home' })
 const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
+const desktop = inject('desktop')
+const searchField = ref(null)
+function shortcuts(e) {
+  if (!desktop.value || guide.value || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return
+  if (e.key === 'Escape' && e.target === searchField.value) { e.preventDefault(); search(''); return }
+  if (e.key !== '/' || e.target.closest('input,textarea,[contenteditable]')) return
+  e.preventDefault()
+  searchField.value?.focus({ preventScroll:true })
+  searchField.value?.select()
+  window.scrollTo({ top:0, behavior:'instant' })
+}
 const guide = ref(false)
 const rotation = ref(null)
 const hasRotation = ref(false)
@@ -197,6 +213,7 @@ function resetHome(){
 onActivated(() => {
   visible = true
   window.addEventListener('home-refresh',resetHome)
+  window.addEventListener('keydown',shortcuts)
   if (route.query.refresh === '1') {
     router.replace('/')
     resetHome()
@@ -208,6 +225,7 @@ function leave(){
   visible = false
   guide.value = false
   window.removeEventListener('home-refresh',resetHome)
+  window.removeEventListener('keydown',shortcuts)
 }
 onDeactivated(leave)
 onUnmounted(leave)

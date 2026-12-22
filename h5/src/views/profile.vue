@@ -25,42 +25,44 @@
       </van-grid>
     </van-cell-group>
 
-    <van-cell-group inset class="menu-group">
-      <van-cell title="编辑资料" icon="edit" is-link to="/profile/edit" />
-      <van-cell title="我的帖子" icon="orders-o" is-link to="/my/posts">
-        <template #right-icon>
-          <van-badge v-if="unreadSubmissions > 0" :content="unreadSubmissions" />
-          <van-icon v-else name="arrow" />
-        </template>
-      </van-cell>
-      <van-cell title="我的接单" icon="records" is-link to="/my/orders">
-        <template #right-icon>
-          <van-badge v-if="hasOrderRedDot" dot />
-          <van-icon v-else name="arrow" />
-        </template>
-      </van-cell>
+    <div class="pc-menus">
+      <van-cell-group inset class="menu-group">
+        <van-cell title="编辑资料" icon="edit" is-link to="/profile/edit" />
+        <van-cell title="我的帖子" icon="orders-o" is-link to="/my/posts">
+          <template #right-icon>
+            <van-badge v-if="unreadSubmissions > 0" :content="unreadSubmissions" />
+            <van-icon v-else name="arrow" />
+          </template>
+        </van-cell>
+        <van-cell title="我的接单" icon="records" is-link to="/my/orders">
+          <template #right-icon>
+            <van-badge v-if="hasOrderRedDot" dot />
+            <van-icon v-else name="arrow" />
+          </template>
+        </van-cell>
       </van-cell-group>
-    <van-cell-group inset class="menu-group">
-      <van-cell title="积分明细" icon="gold-coin-o" is-link to="/points" />
-      <van-cell title="信用分" icon="certificate" is-link to="/credit" />
-      <van-cell title="积分商城" icon="shop-o" is-link to="/shop" />
-      <van-cell title="兑换记录" icon="exchange" is-link to="/my/exchanges" />
-      <van-cell title="我的代金券" icon="coupon-o" is-link to="/my/vouchers" />
-    </van-cell-group>
+      <van-cell-group inset class="menu-group">
+        <van-cell title="积分明细" icon="gold-coin-o" is-link to="/points" />
+        <van-cell title="信用分" icon="certificate" is-link to="/credit" />
+        <van-cell title="积分商城" icon="shop-o" is-link to="/shop" />
+        <van-cell title="兑换记录" icon="exchange" is-link to="/my/exchanges" />
+        <van-cell title="我的代金券" icon="coupon-o" is-link to="/my/vouchers" />
+      </van-cell-group>
 
-    <van-cell-group v-if="isMerchant" inset class="menu-group">
-      <van-cell title="商家中心" icon="manager-o" is-link to="/merchant/home" />
-      <van-cell title="核销代金券" icon="scan" is-link to="/merchant/redeem" />
-    </van-cell-group>
+      <van-cell-group v-if="isMerchant" inset class="menu-group">
+        <van-cell title="商家中心" icon="manager-o" is-link to="/merchant/home" />
+        <van-cell title="核销代金券" icon="scan" is-link to="/merchant/redeem" />
+      </van-cell-group>
 
-    <van-cell-group inset class="menu-group">
-      <van-cell title="微信账号" icon="wechat" v-if="userInfo?.openid !== undefined">
-        <template #right-icon>
-          <span v-if="userInfo?.openid" class="bind-status">已绑定</span>
-          <span v-else>未绑定</span>
-        </template>
-      </van-cell>
-    </van-cell-group>
+      <van-cell-group v-if="userInfo?.openid !== undefined" inset class="menu-group">
+        <van-cell title="微信账号" icon="wechat">
+          <template #right-icon>
+            <span v-if="userInfo?.openid" class="bind-status">已绑定</span>
+            <span v-else>未绑定</span>
+          </template>
+        </van-cell>
+      </van-cell-group>
+    </div>
 
     <div class="logout-btn">
       <van-button round block type="danger" plain @click="logout">退出登录</van-button>
@@ -144,6 +146,7 @@ const logout = () => {
 </script>
 
 <style scoped>
+.pc-menus { display:contents }
 .profile-page { min-height: 100vh; background: #f5f5f5; padding-bottom: 24px; }
 .profile-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 40px 24px; text-align: center; color: white; }
 .user-name { font-size: 20px; font-weight: 600; margin-top: 12px; }

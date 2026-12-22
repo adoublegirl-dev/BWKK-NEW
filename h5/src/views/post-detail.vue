@@ -42,7 +42,7 @@
       </div>
 
       <!-- 悬赏信息 -->
-      <div class="reward-info">
+      <div v-if="!desktop" class="reward-info">
         <div class="reward-item">
           <span class="label">悬赏积分</span>
           <span class="value highlight">{{ post.rewardAmount }}</span>
@@ -162,6 +162,16 @@
 
     <!-- 底部操作栏 -->
     <div v-if="post" class="bottom-actions">
+      <section v-if="desktop" class="pc-summary">
+        <p>任务奖励</p>
+        <strong v-if="post.rewardType === 'voucher'">代金券</strong>
+        <strong v-else>{{ post.rewardAmount }} <small>积分</small></strong>
+        <dl>
+          <div><dt>截止时间</dt><dd>{{ formatTime(post.deadline) }}</dd></div>
+          <div><dt>已接单</dt><dd>{{ post.orderCount || 0 }} 人</dd></div>
+          <div v-if="post.compensateRate"><dt>未选中补偿</dt><dd>{{ post.compensateRate }}%</dd></div>
+        </dl>
+      </section>
       <!-- 发单人视角 -->
       <template v-if="isMyPost">
         <van-button
@@ -256,7 +266,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed, watch } from 'vue'
+import { ref, onMounted, computed, watch, inject } from 'vue'
+const desktop = inject('desktop')
 import { useRoute, useRouter } from 'vue-router'
 import { showToast, showSuccessToast, showFailToast, showConfirmDialog, showImagePreview } from 'vant'
 import { useAuthStore } from '@/stores/auth'

@@ -6,6 +6,12 @@
 <script setup>
 defineProps({ name: { type: String, required: true }, size: { type: Number, default: 22 } })
 const lines = {
+  refresh:'M20 10a8 8 0 1 0-1 6M20 4v6h-6',
+  edit: 'M12 4H5Q3 4 3 6V19Q3 21 5 21H18Q20 21 20 19V13M9 15l1-4L19 2l3 3-9 9zM17 4l3 3',
+  ticket: 'M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM14 8v1m0 3v1m0 3v1',
+  right: 'M9 5l7 7-7 7',
+  back: 'M20 12H4m7-7-7 7 7 7',
+  feed: 'M3 6h8v8H3zM15 6h6M15 10h6M3 18h18',
   plaza: 'M2 11Q12 -3 22 11Q12 25 2 11Z M15.3 11a3.3 3.3 0 1 1-6.6 0 3.3 3.3 0 0 1 6.6 0 M9 21h6',
   tasks: 'M8 4H5q-1 0-1 2v13q0 2 2 2h12q2 0 2-2V6q0-2-2-2h-2M8 3q0-1 1-1h6q1 0 1 1v3H8Z M8 13l3 3 5-6',
   bag: 'M4 8h16l1 11q0 2-2 2H5q-2 0-2-2L4 8Z M8 10V7a4 4 0 0 1 8 0v3 M9 15q3 3 6 0',
