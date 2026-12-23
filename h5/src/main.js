@@ -49,6 +49,7 @@ import './assets/styles/neighborhood.css'
 import './desktop/desktop.css'
 import './desktop/pages.css'
 import './desktop/plaza.css'
+import './desktop/business.css'
 
 const app = createApp(App)
 

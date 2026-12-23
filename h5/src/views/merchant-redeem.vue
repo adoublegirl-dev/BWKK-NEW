@@ -3,9 +3,17 @@
     <van-nav-bar title="扫码核销" left-arrow @click-left="onClickLeft" />
 
     <div class="redeem-content">
+      <ol v-if="desktop" class="process" aria-label="核销流程">
+        <li v-for="(step,i) in ['读取券码','核对信息','完成核销']" :key="step" :aria-current="phase===i ? 'step' : null" :class="{past:phase>i}"><span>{{ phase>i ? '✓' : i+1 }}</span>{{ step }}</li>
+      </ol>
       <!-- 扫码区域 -->
-      <div class="scan-section">
-        <div v-if="scanMode === 'camera' && !voucherInfo" class="camera-container">
+      <div v-if="!voucherInfo" class="scan-section business-panel">
+        <div v-if="desktop" class="scan-tabs">
+          <button :aria-pressed="scanMode==='manual'" :disabled="querying" @click="switchToManual"><van-icon name="edit"/>手动输入</button>
+          <button :aria-pressed="scanMode==='camera'" :disabled="querying" @click="scanMode!=='camera' && switchToCamera()"><van-icon name="scan"/>摄像头扫码</button>
+        </div>
+        <div v-if="desktop && querying" class="verifying"><van-loading vertical>正在查询代金券</van-loading></div>
+        <div v-if="scanMode === 'camera' && !voucherInfo && !querying" class="camera-container">
           <div class="camera-viewport">
             <video ref="videoEl" id="scanVideo" autoplay playsinline muted></video>
             <canvas ref="canvasEl" id="scanCanvas" style="display:none;"></canvas>
@@ -23,7 +31,13 @@
           </div>
         </div>
 
-        <div v-if="scanMode !== 'camera' && !voucherInfo" class="manual-input">
+        <form v-if="desktop && scanMode === 'manual' && !querying" class="code-form" @submit.prevent="queryVoucher">
+          <label for="desk-code">请输入顾客出示的 8 位兑换码</label>
+          <input id="desk-code" v-model="redeemCode" @input="redeemCode=codeFormatter($event.target.value).slice(0,8); $event.target.value=redeemCode" autocomplete="off" spellcheck="false" placeholder="输入或粘贴兑换码" />
+          <button type="submit" class="bw-primary" :disabled="redeemCode.length!==8">查询代金券</button>
+          <p>查询不会扣券，核对面值与有效期后再确认。</p>
+        </form>
+        <div v-if="!desktop && scanMode !== 'camera' && !voucherInfo" class="manual-input">
           <van-field
             v-model="redeemCode"
             label="兑换码"
@@ -42,7 +56,7 @@
       </div>
 
       <!-- 查询结果 -->
-      <div v-if="voucherInfo" class="voucher-result">
+      <div v-if="voucherInfo" class="voucher-result business-panel">
         <div class="result-card">
           <div class="result-header">
             <span class="result-title">代金券详情</span>
@@ -80,8 +94,10 @@
         <van-notice-bar v-else left-icon="info-o" :text="'该代金券' + statusText(voucherInfo.status) + '，无法核销'" />
       </div>
 
+        <button v-if="desktop && voucherInfo && voucherInfo.status !== 'redeemed'" class="scan-again" :disabled="redeeming" @click="restartScan">返回重新输入</button>
       <!-- 核销历史 -->
-      <div class="history-section" v-if="history.length">
+      <RedeemRecords v-if="desktop" :records="history" :loading="loadingHistory" :failed="historyError"/>
+      <div class="history-section" v-else-if="history.length">
         <div class="section-title">核销记录</div>
         <van-cell
           v-for="item in history"
@@ -96,7 +112,8 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import RedeemRecords from '@/desktop/RedeemRecords.vue'
+import { ref, computed, onMounted, onBeforeUnmount, nextTick, inject } from 'vue'
 import { useRouter } from 'vue-router'
 import { showToast, showSuccessToast, showFailToast, showConfirmDialog } from 'vant'
 import { queryVoucherByCode, redeemVoucher, getRedeemHistory } from '@/api/shop'
@@ -108,7 +125,13 @@ const voucherInfo = ref(null)
 const querying = ref(false)
 const redeeming = ref(false)
 const history = ref([])
-const scanMode = ref('camera') // 'camera' | 'manual'
+const desktop = inject('desktop')
+const loadingHistory = ref(true)
+const historyError = ref(false)
+const phase = computed(() => !voucherInfo.value ? 0 : voucherInfo.value.status === 'redeemed' ? 2 : 1)
+let cameraRequest = 0
+let disposed = false
+const scanMode = ref(desktop.value ? 'manual' : 'camera') // 'camera' | 'manual'
 
 // 摄像头相关
 const videoEl = ref(null)
@@ -164,8 +187,9 @@ function codeFormatter(val) {
 // ==================== 摄像头实时扫码 ====================
 
 async function startCamera() {
-  console.log('[扫码] 尝试启动摄像头, facingMode:', facingMode)
-  
+  if (disposed || scanMode.value !== 'camera' || voucherInfo.value) return
+  let request
+
   // 检查浏览器是否支持 getUserMedia
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     console.warn('[扫码] 浏览器不支持 getUserMedia，切换到手动输入')
@@ -178,34 +202,40 @@ async function startCamera() {
     // 先停止之前的流
     stopCamera()
 
-    stream = await navigator.mediaDevices.getUserMedia({
+    request = ++cameraRequest
+    const camera = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: facingMode,
         width: { ideal: 1280 },
         height: { ideal: 720 }
       }
     })
-    
-    console.log('[扫码] 摄像头流获取成功')
+
+    if (request !== cameraRequest || disposed || scanMode.value !== 'camera') {
+      camera.getTracks().forEach(track => track.stop())
+      return
+    }
+    stream = camera
 
     await nextTick()
-    
+
     const video = videoEl.value
     if (!video) {
-      console.error('[扫码] video 元素未找到')
+      if (stream === camera) stopCamera()
       return
     }
 
     video.srcObject = stream
     await video.play()
-    console.log('[扫码] 视频播放成功, video尺寸:', video.videoWidth, 'x', video.videoHeight)
+    if (request !== cameraRequest) return
 
     // 开始逐帧扫描
     startScanning()
 
   } catch (err) {
-    console.error('[扫码] 摄像头启动失败:', err.name, err.message)
-    
+    if (request !== cameraRequest) return
+    stopCamera()
+
     if (err.name === 'NotAllowedError') {
       showToast('摄像头权限被拒绝，请在浏览器设置中允许访问摄像头')
     } else if (err.name === 'NotFoundError') {
@@ -215,32 +245,30 @@ async function startCamera() {
     } else {
       showToast('摄像头启动失败: ' + err.message)
     }
-    
+
     // 降级到手动输入
     scanMode.value = 'manual'
   }
 }
 
 function stopCamera() {
-  console.log('[扫码] 停止摄像头')
-  
+  cameraRequest++
+
   if (scanTimer) {
     cancelAnimationFrame(scanTimer)
     scanTimer = null
   }
-  
+
   if (stream) {
     stream.getTracks().forEach(track => {
       track.stop()
-      console.log('[扫码] 停止轨道:', track.label)
     })
     stream = null
   }
 }
 
 function startScanning() {
-  console.log('[扫码] 开始逐帧扫描')
-  
+
   const video = videoEl.value
   const canvas = canvasEl.value
   if (!video || !canvas) {
@@ -257,7 +285,7 @@ function startScanning() {
     }
 
     scanCount++
-    
+
     // 每3帧扫描一次，减少CPU占用
     if (scanCount % 3 !== 0) {
       scanTimer = requestAnimationFrame(scanFrame)
@@ -275,7 +303,6 @@ function startScanning() {
     })
 
     if (code && code.data) {
-      console.log('[扫码] 识别成功! 内容:', code.data)
       onScanSuccess(code.data)
       return // 停止扫描
     }
@@ -288,20 +315,18 @@ function startScanning() {
 }
 
 async function onScanSuccess(data) {
-  console.log('[扫码] 扫描结果:', data)
-  
+
   // 扫码成功后关闭摄像头，释放资源
   stopCamera()
 
   let scannedCode = data.trim()
-  
+
   // 解析 URL 格式: https://bwkk.zhaguzhagu.com/redeem/XXXXXXXX
   if (scannedCode.includes('/redeem/')) {
     scannedCode = scannedCode.split('/redeem/')[1].split(/[?#]/)[0]
   }
-  
+
   scannedCode = scannedCode.toUpperCase()
-  console.log('[扫码] 提取代金券码:', scannedCode)
 
   if (scannedCode.length === 8 && /^[A-HJ-NP-Z2-9]{8}$/.test(scannedCode)) {
     redeemCode.value = scannedCode
@@ -321,18 +346,15 @@ async function onScanSuccess(data) {
 
 function switchCamera() {
   facingMode = facingMode === 'environment' ? 'user' : 'environment'
-  console.log('[扫码] 切换摄像头至:', facingMode)
   startCamera()
 }
 
 function switchToManual() {
-  console.log('[扫码] 切换到手动输入模式')
   stopCamera()
   scanMode.value = 'manual'
 }
 
 async function switchToCamera() {
-  console.log('[扫码] 切换到摄像头扫码模式')
   scanMode.value = 'camera'
   await nextTick()
   startCamera()
@@ -341,6 +363,7 @@ async function switchToCamera() {
 // ==================== 查询代金券 ====================
 
 async function doQuery() {
+  if (querying.value || redeeming.value) return
   if (redeemCode.value.length < 8) {
     showFailToast('兑换码至少8位')
     return
@@ -350,12 +373,13 @@ async function doQuery() {
   querying.value = true
   try {
     const code = redeemCode.value.toUpperCase()
-    console.log('[核销] 查询兑换码:', code)
     const res = await queryVoucherByCode(code)
-    voucherInfo.value = res.data || res
-    console.log('[核销] 查询结果:', voucherInfo.value)
+    const result = res?.data || res
+    if (!result?.redeemCode || !result.status) throw new Error('未找到代金券，请检查兑换码')
+    voucherInfo.value = result
   } catch (e) {
     console.error('[核销] 查询失败:', e)
+    if (desktop.value) scanMode.value = 'manual'
     showFailToast(e.message || '查询失败')
     // 查询失败时不清空已有数据（核销后重查可能因状态变化失败）
     // 只有在首次查询（没有旧数据）时才清空
@@ -374,7 +398,7 @@ async function queryVoucher() {
 // ==================== 核销 ====================
 
 async function handleRedeem() {
-  if (!voucherInfo.value) return
+  if (!canRedeem.value || redeeming.value) return
   try {
     await showConfirmDialog({
       title: '确认核销',
@@ -386,14 +410,12 @@ async function handleRedeem() {
 
   redeeming.value = true
   try {
-    console.log('[核销] 执行核销:', voucherInfo.value.redeemCode)
     await redeemVoucher({ redeemCode: voucherInfo.value.redeemCode })
     showSuccessToast('核销成功')
     // 核销成功后直接更新状态，不再重新查询（避免查询失败导致voucherInfo被清空）
     if (voucherInfo.value) {
       voucherInfo.value = { ...voucherInfo.value, status: 'redeemed', redeemedAt: new Date().toISOString() }
     }
-    console.log('[核销] 核销完成，状态已更新为 redeemed')
     loadHistory()
     // 不自动重开扫描，停留在核销成功页面
     // 用户点击"继续扫描下一张"时通过 restartScan 重新开始
@@ -407,7 +429,6 @@ async function handleRedeem() {
 
 // 重新开始扫描（核销完成后继续扫下一张）
 function restartScan() {
-  console.log('[核销] 重新开始扫描')
   stopCamera()  // 确保先关闭已有摄像头
   voucherInfo.value = null
   redeemCode.value = ''
@@ -419,11 +440,16 @@ function restartScan() {
 // ==================== 历史记录 ====================
 
 async function loadHistory() {
+  loadingHistory.value = true
+  historyError.value = false
   try {
     const res = await getRedeemHistory({ page: 1, pageSize: 10 })
-    history.value = Array.isArray(res) ? res : (res?.data?.list || res?.data || [])
+    const rows = res?.data ?? res
+    history.value = Array.isArray(rows) ? rows : rows?.list || []
   } catch (e) {
-    // 静默
+    historyError.value = true
+  } finally {
+    loadingHistory.value = false
   }
 }
 
@@ -431,11 +457,11 @@ async function loadHistory() {
 
 onMounted(() => {
   loadHistory()
-  // 默认尝试摄像头扫码
-  startCamera()
+  if (!desktop.value) startCamera()
 })
 
 onBeforeUnmount(() => {
+  disposed = true
   stopCamera()
 })
 </script>
@@ -558,4 +584,3 @@ onBeforeUnmount(() => {
   margin-top: 4px;
 }
 </style>
-

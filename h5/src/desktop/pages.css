@@ -6,7 +6,7 @@
   @keyframes pc-spin { to { transform:rotate(360deg) } }
   #app .pc .pc-top { isolation:isolate }
   #app .pc .van-cell-group--inset { margin:0 }
-  #app .pc :is(.shop-detail-page,.post-detail-page,.post-form,.profile-page,.edit-content,.submit-content,.redeem-content,.merchant-content) { display:grid; gap:22px; align-items:start; grid-template-columns:minmax(0,1fr) minmax(300px,32%) }
+  #app .pc :is(.shop-detail-page,.post-detail-page,.post-form,.edit-content,.submit-content) { display:grid; gap:22px; align-items:start; grid-template-columns:minmax(0,1fr) minmax(300px,32%) }
   #app .pc :is(.bottom-actions,.shop-detail-page .bottom-bar) { position:sticky; top:calc(var(--pc-top) + 8px); width:100%; max-width:none; z-index:1; flex-direction:column; align-items:stretch; padding:24px; background:white; border:1px solid var(--edge); border-radius:18px; margin:0; gap:14px; box-shadow:none }
   #app .pc .post-detail-page .bottom-actions .van-button { flex:auto; min-height:44px }
   #app .pc .post-detail-page .post-content { margin:0; padding:clamp(22px,2.3vw,38px); min-width:0 }
@@ -40,16 +40,6 @@
   #app .pc .post-info .van-cell__title { flex:0 0 74px }
   #app .pc .post-info .van-cell__value { color:var(--ink) }
   /* Cards can grow with the content. Login and edit flows keep a comfortable reading width. */
-  #app .pc .profile-page { grid-template-columns:minmax(280px,35%) minmax(0,1fr); gap:16px 26px; grid-auto-flow:row; align-items:start }
-  #app .pc .profile-header { grid-area:1 / 1; display:flex; flex-direction:column; align-items:center; padding:36px 18px; margin:0; text-align:center; min-height:188px; border-radius:20px }
-  #app .pc .profile-header .user-name { align-self:center; margin-top:8px; text-shadow:0 1px 8px #003431 }
-  #app .pc .profile-page .stats-group { grid-area:2 / 1; margin:0; align-self:start }
-  #app .pc .profile-page .stats-group .van-grid-item__content { min-height:104px; gap:5px }
-  #app .pc .profile-page { grid-template-rows:auto auto 1fr }
-  #app .pc .profile-page .pc-menus { display:grid; gap:16px; grid-area:1 / 2 / 4 / 3; min-width:0 }
-  #app .pc .profile-page .menu-group { margin:0 }
-  #app .pc .profile-page .menu-group .van-cell { padding:17px 23px }
-  #app .pc .profile-page .logout-btn { grid-area:3 / 1; padding:0 }
   #app .pc .shop-detail-page .image-swiper img { max-height:380px }
   #app .pc .shop-detail-page .image-swiper .van-image { display:block }
   #app .pc .shop-detail-page .detail-content { align-items:start }
@@ -103,18 +93,6 @@
   #app .pc .rotation-detail-page .detail-body { padding:32px }
   #app .pc .rotation-detail-page .detail-body h2 { font-size:24px;color:var(--ink) }
   #app .pc .rotation-detail-page .detail-desc { font-size:16px;line-height:1.9 }
-  #app .pc .merchant-content { grid-template-columns:1fr 1fr; gap:18px }
-  #app .pc .merchant-content .merchant-info { margin:0; min-height:132px }
-  #app .pc .merchant-content .action-group { margin:0!important }
-  #app .pc .merchant-content .action-group:nth-of-type(3) { grid-area:2/1 }
-  #app .pc .merchant-content .action-group:nth-of-type(5) { grid-area:2/2 }
-  #app .pc .merchant-content :is(.batch-list,.redeem-list) { padding:0 }
-  #app .pc .merchant-content .van-empty { padding:12px 0 }
-  #app .pc .redeem-content { grid-template-columns:minmax(0,1.2fr) minmax(305px,1fr); padding:0 }
-  #app .pc .history-section { grid-area:1/2; margin:0 }
-  #app .pc .scan-section:empty {display:none}
-  #app .pc .redeem-content .voucher-result {grid-area:1/1; margin:0}
-  #app .pc .camera-viewport { max-height:55vh }
   /* The login illustration and form share a single page, not two mobile panels. */
   #app .shell.pc.pc-login { display:grid; padding:42px 6%; place-items:center; background:#edf3ed }
   #app .shell.pc.pc-login .login-page { display:grid; position:relative; grid-template-columns: minmax(0,1fr) minmax(0,1.08fr); width:min(100%,1040px); padding:0; border-radius:28px; overflow:hidden; background:white; box-shadow:0 24px 76px #1c484114 }

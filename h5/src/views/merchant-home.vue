@@ -2,7 +2,9 @@
   <div class="merchant-home-page">
     <van-nav-bar title="商家中心" left-arrow @click-left="onClickLeft" />
 
-    <div v-if="isMerchant" class="merchant-content">
+    <van-loading v-if="desktop && !authStore.userInfo" vertical style="padding:48px">加载商家资料</van-loading>
+    <MerchantDesk v-else-if="desktop && isMerchant" :info="merchantInfo" :balance="authStore.availablePoints" :batches="batches" :records="redeemHistory" :failed="failed" :loading="loading" @reload="loadData" />
+    <div v-else-if="isMerchant" class="merchant-content">
       <!-- 商家信息 -->
       <div class="merchant-info">
         <div class="merchant-name">{{ merchantInfo.merchantName || '商家' }}</div>
@@ -57,12 +59,16 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import MerchantDesk from '@/desktop/MerchantDesk.vue'
+import { ref, computed, inject, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { showToast } from 'vant'
 import { useAuthStore } from '@/stores/auth'
 import { getMerchantProfile, getMerchantBatches, getRedeemHistory } from '@/api/shop'
 
+const desktop = inject('desktop')
+const loading = ref(false)
+const failed = ref(false)
 const router = useRouter()
 const authStore = useAuthStore()
 
@@ -86,7 +92,9 @@ function formatTime(d) {
 }
 
 async function loadData() {
-  if (!isMerchant.value) return
+  if (!isMerchant.value || loading.value) return
+  loading.value = true
+  failed.value = false
   try {
     const [batchRes, historyRes] = await Promise.all([
       getMerchantBatches({ pageSize: 10 }),
@@ -95,11 +103,13 @@ async function loadData() {
     batches.value = Array.isArray(batchRes) ? batchRes : (batchRes.list || [])
     redeemHistory.value = Array.isArray(historyRes) ? historyRes : (historyRes.list || [])
   } catch (e) {
-    console.error('加载商家数据失败', e)
+    failed.value = true
+  } finally {
+    loading.value = false
   }
 }
 
-onMounted(loadData)
+watch(isMerchant, ready => { if (ready) loadData() }, { immediate:true })
 </script>
 
 <style scoped>

@@ -45,12 +45,12 @@ const user = computed(() => auth.userInfo)
 const show = ref(false)
 const headings = {Home:'互助广场', PostDetail:'需求详情', PostCreate:'发布需求', MyPosts:'我的发布', RotationDetail:'推广详情', Profile:'个人中心', MyExchanges:'兑换记录'}
 const groups = computed(() => [
-  {title:'发现',items:[['/','plaza','互助广场'],['/shop','bag','积分商城']]},
+  {title:'发现',items:[['/','plaza','互助广场'],['/shop','bag','积分商城'],['/my/exchanges','coin','兑换记录']]},
   {title:'我的',items:[['/my/posts','edit','我的发布'],['/my/orders','tasks','我的接单'],['/my/vouchers','ticket','我的代金券'],['/profile','me','个人中心']]},
   ...(user.value?.role === 'merchant' ? [{title:'商家',items:[['/merchant/home','store','商家中心'],['/merchant/redeem','camera','扫码核销']]}] : [])
 ])
 const parent = computed(() => ({PostDetail:route.query.from === 'my-orders' ? '/my/orders' : '/', ShopDetail:'/shop', PostCreate:'/', OrderSubmit:'/my/orders', ProfileEdit:'/profile', Points:'/profile', Credit:'/profile', RotationDetail:'/', MyExchanges:'/shop'})[route.name])
-const active = computed(() => parent.value || route.path)
+const active = computed(() => route.name === 'MyExchanges' ? route.path : parent.value || route.path)
 function back() {
   if (window.history.state?.back && !window.history.state.back.startsWith('/login')) router.back()
   else router.replace(parent.value)
