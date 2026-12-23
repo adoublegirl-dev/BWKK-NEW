@@ -1,5 +1,6 @@
 <template>
-  <div class="profile-page">
+  <DesktopProfile v-if="desktop" :user="userInfo" :avatar="avatarDisplay" :points="availablePoints" :unread="unreadSubmissions" @logout="logout" @avatar-error="onAvatarError" />
+  <div v-else class="profile-page">
     <div class="profile-header">
       <router-link to="/profile/edit" aria-label="编辑资料">
       <van-image round width="80" height="80" :src="avatarDisplay" fit="cover" @error="onAvatarError" />
@@ -71,7 +72,8 @@
 </template>
 
 <script setup>
-import { computed, ref, watch, onMounted, onActivated } from 'vue'
+import { computed, ref, watch, onMounted, inject } from 'vue'
+import DesktopProfile from '@/desktop/DesktopProfile.vue'
 import { useRouter } from 'vue-router'
 import { showConfirmDialog } from 'vant'
 import { useAuthStore } from '@/stores/auth'
@@ -79,6 +81,7 @@ import { getProfile } from '@/api/user'
 import { getPostBadges } from '@/api/post'
 import { getOrderBadges } from '@/api/order'
 
+const desktop = inject('desktop')
 const router = useRouter()
 const authStore = useAuthStore()
 const userInfo = computed(() => authStore.userInfo)
@@ -127,10 +130,7 @@ onMounted(() => {
   loadBadges()
 })
 
-onActivated(() => {
-  refreshProfile()
-  loadBadges()
-})
+
 
 const logout = () => {
   showConfirmDialog({

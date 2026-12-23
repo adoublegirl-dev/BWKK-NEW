@@ -14,6 +14,7 @@
         <h2>出发前，先问问<span>。</span></h2>
         <p>让路过的人，捎来答案。</p>
       </div>
+      <Teleport :key="desktop && route.name === 'Home' ? 'header' : 'inline'" to="#pc-search-slot" :disabled="!desktop || route.name !== 'Home'">
       <form role="search" @submit.prevent="search(draft)">
         <MarkIcon name="search" :size="20"/>
         <input ref="searchField" v-model="draft" type="search" aria-label="搜索需求" placeholder="搜地点、标题或需求" maxlength="80" enterkeyhint="search" @input="!$event.target.value && keyword && search('')" />
@@ -21,6 +22,7 @@
         <kbd v-if="desktop && !draft" aria-hidden="true">/</kbd>
         <button type="submit" class="bw-primary">搜索</button>
       </form>
+      </Teleport>
     </section>
 
     <div v-if="hint" class="welcome">

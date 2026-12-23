@@ -17,6 +17,7 @@
       <button v-if="parent" class="pc-back" aria-label="返回上一级" @click="back"><MarkIcon name="back" :size="20"/></button>
       <h1>{{ headings[route.name] || route.meta.title || '帮我看看' }}</h1>
     </div>
+    <div id="pc-search-slot"></div>
     <div class="pc-identity">
       <template v-if="auth.isLoggedIn">
         <router-link class="pc-balance" to="/points"><MarkIcon name="coin" :size="18"/>{{ user ? auth.availablePoints : '—' }} 积分</router-link>

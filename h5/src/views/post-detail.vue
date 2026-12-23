@@ -9,37 +9,39 @@
     <van-loading v-if="!post && !loadError" vertical style="padding:48px">加载需求中</van-loading>
     <van-empty v-else-if="loadError" description="无法打开这条需求"><van-button @click="loadPostDetail">重试</van-button></van-empty>
     <div v-else class="post-content">
-      <!-- 帖子头部 -->
-      <div class="post-header">
-        <h1 class="post-title">{{ post.title || '帮我看看' }}</h1>
-        <van-tag :type="statusType" size="medium">{{ statusText }}</van-tag>
-      </div>
-
-      <!-- 用户信息 -->
-      <div class="user-info">
-        <van-image
-          round
-          width="40"
-          height="40"
-          :src="post.user?.avatarUrl || '/look.svg'"
-          @error="onAvatarError($event, 'post')"
-        />
-        <div class="user-meta">
-          <div class="nickname">{{ post.user?.nickname || '匿名用户' }}</div>
-          <div class="post-time">{{ formatTime(post.createdAt) }}</div>
+      <section class="brief">
+        <!-- 帖子头部 -->
+        <div class="post-header">
+          <h1 class="post-title">{{ post.title || '帮我看看' }}</h1>
+          <van-tag :type="statusType" size="medium">{{ statusText }}</van-tag>
         </div>
-      </div>
 
-      <!-- 帖子描述 -->
-      <div class="post-description">
-        {{ post.description }}
-      </div>
+        <!-- 用户信息 -->
+        <div class="user-info">
+          <van-image
+            round
+            width="40"
+            height="40"
+            :src="post.user?.avatarUrl || '/look.svg'"
+            @error="onAvatarError($event, 'post')"
+          />
+          <div class="user-meta">
+            <div class="nickname">{{ post.user?.nickname || '匿名用户' }}</div>
+            <div class="post-time">{{ formatTime(post.createdAt) }}</div>
+          </div>
+        </div>
 
-      <!-- 位置信息 -->
-      <div v-if="post.locationName" class="post-location">
-        <van-icon name="location-o" />
-        <span>{{ post.locationName }}</span>
-      </div>
+        <!-- 帖子描述 -->
+        <div class="post-description">
+          {{ post.description }}
+        </div>
+
+        <!-- 位置信息 -->
+        <div v-if="post.locationName" class="post-location">
+          <van-icon name="location-o" />
+          <span>{{ post.locationName }}</span>
+        </div>
+      </section>
 
       <!-- 悬赏信息 -->
       <div v-if="!desktop" class="reward-info">
@@ -63,7 +65,8 @@
 
       <!-- 接单列表（非发单人视角，只显示接单人头像和昵称，隐藏提交内容） -->
       <div v-if="!isMyPost && orders.length > 0" class="orders-section">
-        <h3>接单列表</h3>
+        <h3>{{ desktop ? '接单进展' : '接单列表' }}</h3>
+        <p v-if="desktop" class="pc-privacy">其他人的现场照片与说明仅发帖人可见。</p>
         <div class="order-list">
           <div
             v-for="order in orders"
@@ -78,9 +81,11 @@
                 :src="order.user?.avatarUrl || '/look.svg'"
                 @error="onAvatarError($event, 'order')"
               />
-              <span class="order-nickname">{{ order.user?.nickname }}</span>
+              <span class="order-nickname">{{ order.user?.nickname || '接单人' }}<small v-if="desktop && order.userId === authStore.userInfo?.id">（我）</small></span>
               <van-tag v-if="order.status === 'selected'" type="success">已选中</van-tag>
               <van-tag v-else-if="order.status === 'submitted'" type="primary">已提交</van-tag>
+              <van-tag v-else-if="order.status==='expired'" type="default">已截止</van-tag>
+              <van-tag v-else-if="order.status==='rejected'" type="default">未选中</van-tag>
               <van-tag v-else type="default">已接单</van-tag>
             </div>
           </div>
@@ -88,7 +93,10 @@
       </div>
 
       <!-- 发单人视角：提交列表 + 确认选中 -->
-      <div v-if="isMyPost && (post.status === 'active' || post.status === 'completed')" class="submissions-section">
+      <FieldReplies v-if="desktop && isMyPost && ['active','completed'].includes(post.status)"
+        :post="post" :replies="submissions" :pending="replyPending" :failed="replyFailed" :busy="!!confirmingId"
+        @retry="loadSubmissions" @select="confirmSelect" />
+      <div v-else-if="isMyPost && (post.status === 'active' || post.status === 'completed')" class="submissions-section">
         <h3>提交列表 ({{ submissions.length }})</h3>
         <div v-if="submissions.length === 0 && orders.length > 0" class="no-submissions">
           <van-empty description="暂无提交，请等待接单人完成任务" image="search" />
@@ -274,6 +282,7 @@ import { useAuthStore } from '@/stores/auth'
 import { getPostDetail, cancelPost as apiCancelPost, viewSubmissions } from '@/api/post'
 import { acceptOrder as apiAcceptOrder, confirmOrder, getSubmissions } from '@/api/order'
 import { getUrgentStatus } from '@/api/urgent'
+import FieldReplies from '@/desktop/FieldReplies.vue'
 import UrgentApplyDialog from '@/components/UrgentApplyDialog.vue'
 
 const route = useRoute()
@@ -283,6 +292,8 @@ const authStore = useAuthStore()
 const post = ref(null)
 const orders = ref([])
 const submissions = ref([])
+const replyPending = ref(false)
+const replyFailed = ref(false)
 const loading = ref(false)
 const confirmingId = ref(null)
 const urgentStatus = ref(null)
@@ -354,14 +365,18 @@ watch([isMyPost, () => post.value?.status], ([mine, status]) => {
 
 // 加载提交列表（发单人视角）
 const loadSubmissions = async () => {
+  replyPending.value = true
+  replyFailed.value = false
   try {
     const res = await getSubmissions(postId)
     submissions.value = res || []
     // 标记提交列表已读（静默，不阻塞）
     viewSubmissions(postId).catch(() => {})
   } catch (error) {
-    // 非发单人会403，忽略
+    replyFailed.value = true
     submissions.value = []
+  } finally {
+    replyPending.value = false
   }
 }
 
@@ -399,17 +414,21 @@ const submitTask = () => {
 
 // 确认选中（发单人操作）
 const confirmSelect = async (orderId) => {
+  const candidate = submissions.value.find(item => item.id === orderId)
+  if (!isMyPost.value || post.value?.status !== 'active' || candidate?.status !== 'submitted' || confirmingId.value) return
+  const reward = post.value.rewardType === 'voucher' ? '代金券' : post.value.rewardAmount + ' 积分'
   try {
     await showConfirmDialog({
-      title: '确认选中',
-      message: '选中后将自动结算积分给该接单人，其他已提交的接单将被驳回并按比例发放补偿积分。确认选中吗？'
+      title: '确认采纳这份回复？',
+      message: '将选中「' + (candidate.user?.nickname || '这位接单人') + '」的回复，奖励为 ' + reward + '。其他回复将不再入选，此操作不可撤销。',
+      confirmButtonText: '确认采纳'
     })
 
     confirmingId.value = orderId
     await confirmOrder(orderId)
-    showSuccessToast('确认成功，积分已结算')
-    // 刷新页面
-    loadPostDetail()
+    candidate.status = 'selected'
+    showSuccessToast('已采纳回复')
+    await loadPostDetail()
   } catch (error) {
     if (error !== 'cancel' && error?.message !== 'cancel') {
       showFailToast(error.message || '操作失败')
@@ -509,6 +528,7 @@ const onClickLeft = () => {
 </script>
 
 <style scoped>
+.pc-privacy{font-size:13px;color:var(--dim);margin:0 0 10px;line-height:1.6}
 .post-detail-page {
   min-height: 100vh;
   background: #f5f5f5;

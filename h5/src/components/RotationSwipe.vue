@@ -14,7 +14,9 @@
     <div class="caption">
       <button type="button" class="story" @click="open(active)">
         <span class="badge">推广</span><span class="title">{{ active.title || '商家推荐' }}</span>
-        <MarkIcon v-if="!multiple" name="arrow" :size="16"/>
+        <span v-if="desktop && active.description" class="promo-copy">{{ active.description }}</span>
+        <span v-if="desktop" class="promo-link">查看详情 <MarkIcon name="arrow" :size="15"/></span>
+        <MarkIcon v-else-if="!multiple" name="arrow" :size="16"/>
       </button>
       <div v-if="multiple" class="controls">
         <button v-for="(ad, i) in ads" :key="ad.id" type="button" :aria-label="`第 ${i+1} 张推广`"
@@ -28,11 +30,12 @@
 </template>
 
 <script setup>
-import { computed, ref, onActivated, onDeactivated, onUnmounted } from 'vue'
+import { computed, ref, onActivated, onDeactivated, onUnmounted, inject } from 'vue'
 import { useRouter } from 'vue-router'
 import { getActiveRotations } from '@/api/rotation'
 import MarkIcon from './MarkIcon.vue'
 
+const desktop = inject('desktop', false)
 const emit = defineEmits(['available'])
 const router = useRouter()
 const ads = ref([])

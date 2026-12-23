@@ -48,6 +48,7 @@ import 'vant/lib/index.css'
 import './assets/styles/neighborhood.css'
 import './desktop/desktop.css'
 import './desktop/pages.css'
+import './desktop/plaza.css'
 
 const app = createApp(App)
 
