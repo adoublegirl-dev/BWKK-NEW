@@ -26,20 +26,24 @@
       <div v-else-if="rows.length===0" class="state"><img src="/waiting.svg" width="116" alt=""/>
         <p>{{ own ? '还没有发布过需求' : '还没有接过任务' }}</p><router-link :to="own ? '/post/create' : '/'">{{ own ? '发布第一条需求' : '去广场看看' }}</router-link>
       </div>
-      <router-link v-for="r in rows || []" :key="r.key" :to="r.url" class="task">
-        <div class="task-copy"><h3>{{ r.title }}</h3><p>{{ r.place }}<span v-if="r.date"> · {{ r.date }}</span></p></div>
-        <div class="task-info"><strong>{{ r.reward }}</strong><span :class="{highlight:r.work}">{{ r.status }}</span></div>
-        <MarkIcon name="right" :size="16"/>
-      </router-link>
+      <div class="local-list" :key="String(own)" role="region" aria-label="任务列表" tabindex="0">
+        <router-link v-for="r in rows || []" :key="r.key" :to="r.url" class="task">
+          <div class="task-copy"><h3>{{ r.title }}</h3><p>{{ r.place }}<span v-if="r.date"> · {{ r.date }}</span></p></div>
+          <div class="task-info"><strong>{{ r.reward }}</strong><span :class="{highlight:r.work}">{{ r.status }}</span></div>
+          <MarkIcon name="right" :size="16"/>
+        </router-link>
+      </div>
     </section>
     <section class="panel ledger">
       <header><h2>最近积分变动</h2><router-link to="/points">全部明细 <MarkIcon name="right" :size="14"/></router-link></header>
       <p v-if="ledgerError" class="state">暂时无法加载，<button @click="loadLedger">重新加载</button></p>
       <p v-else-if="ledger && !ledger.length" class="state">还没有积分变动</p>
-      <div v-for="item in ledger" :key="item.id" class="entry">
-        <span><MarkIcon name="coin" :size="18"/></span>
-        <div>{{ item.description || '积分变化' }}<time>{{ new Date(item.createdAt).toLocaleString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}) }}</time></div>
-        <b>{{ item.delta }}</b>
+      <div class="local-list"  role="region" aria-label="最近积分变动" tabindex="0">
+        <div v-for="item in ledger" :key="item.id" class="entry">
+          <span><MarkIcon name="coin" :size="18"/></span>
+          <div>{{ item.description || '积分变化' }}<time>{{ new Date(item.createdAt).toLocaleString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}) }}</time></div>
+          <b>{{ item.delta }}</b>
+        </div>
       </div>
     </section>
     </div>
@@ -99,6 +103,14 @@ onMounted(load)
 onMounted(loadLedger)
 </script>
 <style scoped>
+.local-list { max-height:clamp(160px,30vh,258px); overflow:auto; scrollbar-width:thin; scrollbar-color:#b6c9c0 transparent }
+.ledger .local-list { max-height:clamp(140px,25vh,214px) }
+.local-list:empty {display:none}
+.local-list .task-info { flex:none }
+.local-list .task-copy p { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.entry > div {min-width:0;overflow-wrap:anywhere}
+.name div { overflow-wrap:anywhere }
+
 .desk-account{width:min(100%,1000px);margin:auto;display:grid;gap:18px}
 .panel{background:white;border:1px solid var(--edge);border-radius:19px;padding:24px}
 .identity-panel,.name div,.edit,.exit,.reputation,.reputation a,header,header a,.tabs,.tabs button,.task,.task-info{display:flex;align-items:center}
