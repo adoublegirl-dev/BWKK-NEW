@@ -1,287 +1,139 @@
 const app = getApp();
 const postApi = require('../../services/post');
-const rotationApi = require('../../services/rotation');
-const urgentApi = require('../../services/urgent');
+const rotation = require('../../services/rotation');
+const urgent = require('../../services/urgent');
 const { getCurrentLocation, chooseLocation, getDistance, formatDistance } = require('../../utils/location');
-const { resolveImage } = require('../../utils/image');
-
+const { resolveImage, resolveAvatar } = require('../../utils/image');
+const guideKey = 'bwkk.guide.v2';
+const live = a => !(a.endTime || a.expiresAt) || Date.parse(a.endTime || a.expiresAt) > Date.now();
+const pageSize = 12;
+const steps = list => list.map(([icon,label,description])=>({icon,label,description}));
+function timeLabel(p) {
+  const left = Math.ceil((Date.parse(p.deadline) - Date.now()) / 60000);
+  if (!Number.isFinite(left)) return '';
+  if (left <= 0) return '已截止';
+  if (left < 60) return '剩 ' + left + ' 分钟';
+  if (left >= 1440) return '剩 ' + Math.floor(left / 1440) + ' 天';
+  return '剩 ' + Math.floor(left / 60) + ' 小时';
+}
 Page({
   data: {
-    keyword: '',
-    city: '定位中...',
-    currentSort: 'latest',
-    postList: [],
-    page: 1,
-    pageSize: 10,
-    hasMore: true,
-    loading: false,
-    countdownMap: {},
-    latitude: null,
-    longitude: null,
-    ads: [],
-    urgentMap: {},
+    navTop: 24, navHeight: 44, navRight: 100,
+    channel: 'all', sort: 'latest', sorts: [{id:'latest',label:'最新'},{id:'reward',label:'高赏'},{id:'nearest',label:'距离'}],
+    draft:'', keyword:'', point:null, locating:false, posts:[], loading:true, failed:false, more:true,
+    ads:[], slide:0, urgentIds:{}, hint:false, guide:false, helping:false,
+    askSteps:steps([['pin','想看哪里？','选好地点，写下想确认的事。'],['clock','等一份现场回复','定好截止时间和奖励，等路过的人接单。'],['check','看过再确认','从「我的帖子」查看回复，选中满意的一份后结算。']]),
+    helpSteps:steps([['compass','找一件顺路的事','按距离找需求，核对地点和截止时间。'],['camera','把现场带回来','在「接单」里找到任务，提交照片和说明。'],['coin','查看结果','回复被选中后，去「我的」查看积分明细。']])
   },
-
   onLoad() {
-    this.initLocation();
-    this.loadAds();
-    this.markUrgent();
+    this.version = this.adVersion = 0;
+    this.setData({hint:!wx.getStorageSync(guideKey)});
+    this.resizeNav();
   },
-
-  /** 标记列表中的加急帖（列表接口不含加急字段，单独取一份） */
-  markUrgent() {
-    urgentApi.getActivePosts()
-      .then((res) => {
-        const list = Array.isArray(res.data) ? res.data : [];
-        const urgentMap = {};
-        list.forEach((p) => { urgentMap[p.id] = true; });
-        this.setData({ urgentMap });
-      })
-      .catch(() => {});
+  resizeNav() {
+    const w = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+    const box = wx.getMenuButtonBoundingClientRect();
+    const top = w.statusBarHeight || 20;
+    this.setData({navTop:top,navHeight:box && box.height ? Math.max(44,box.height + 2*(box.top-top)) : 44,navRight:box && box.left ? w.windowWidth-box.left+6 : 100});
   },
-
-  /** 首页轮播广告（公开接口，失败不阻塞首页） */
-  loadAds() {
-    rotationApi.getActive()
-      .then((res) => {
-        const list = Array.isArray(res.data) ? res.data : [];
-        const ads = list.map((a) => ({
-          ...a,
-          cover: resolveImage(a.imageUrl),
-        }));
-        this.setData({ ads });
-      })
-      .catch(() => {});
+  onResize(){ this.resizeNav(); },
+  onShow(){
+    this.visible=true;
+    this.refresh();
+    clearInterval(this.timer);
+    this.timer=setInterval(()=>{
+      const ads=this.data.ads.filter(live);
+      if(ads.length!==this.data.ads.length) this.setData({ads,slide:0});
+      const patch={};
+      this.data.posts.forEach((p,i)=>{const time=timeLabel(p);if(time!==p.time)patch['posts['+i+'].time']=time;});
+      if(Object.keys(patch).length) this.setData(patch);
+    },60000);
   },
-
-  onAdTap(e) {
-    const idx = e.currentTarget.dataset.index;
-    const ad = this.data.ads[idx];
-    if (!ad) return;
-
-    rotationApi.recordClick(ad.id);
-
-    if (ad.linkPostId) {
-      wx.navigateTo({ url: `/pages/post-detail/post-detail?id=${ad.linkPostId}` });
-      return;
-    }
-    if (ad.linkUrl) {
-      wx.setClipboardData({
-        data: ad.linkUrl,
-        success: () => wx.showToast({ title: '链接已复制', icon: 'none' }),
-      });
-      return;
-    }
-    // 无关联内容时进推广详情，广告对象走全局变量传递，避开 URL 长度限制
-    app.globalData.currentAd = ad;
-    wx.navigateTo({ url: `/pages/rotation-detail/rotation-detail?id=${ad.id}` });
+  onHide(){ this.visible=false;clearInterval(this.timer); },
+  onUnload(){ this.onHide();this.version++;this.adVersion++; },
+  onPullDownRefresh(){this.refresh().finally(()=>wx.stopPullDownRefresh());},
+  refresh(){
+    const token=++this.adVersion;
+    rotation.getActive().then(res=>{
+      if(token!==this.adVersion)return;
+      const ads=(Array.isArray(res.data)?res.data:[]).filter(a=>a.imageUrl && live(a)).map(a=>({...a,cover:resolveImage(a.imageUrl)}));
+      this.setData({ads,slide:0});
+    }).catch(()=>{if(token===this.adVersion)this.setData({ads:[],slide:0});});
+    urgent.getActivePosts().then(res=>{
+      if(token!==this.adVersion)return;
+      const urgentIds={};(res.data||[]).forEach(p=>{urgentIds[p.id]=true;});this.setData({urgentIds});
+    }).catch(()=>{});
+    return this.load(true);
   },
-
-  onShow() {
-    const city = app.globalData.location.city || '';
-    this.setData({ city });
-    // 每次显示时刷新列表（从发帖页返回时能看到新帖子）
-    this.loadPosts();
+  onAdError(e){this.setData({ads:this.data.ads.filter(a=>a.id!==e.currentTarget.dataset.id),slide:0});},
+  onSlide(e){this.setData({slide:e.detail.current});},
+  onAdTap(e){
+    const ad=this.data.ads.find(a=>a.id===e.currentTarget.dataset.id);
+    if(!ad || !live(ad))return;
+    rotation.recordClick(ad.id).catch(()=>{});
+    if(ad.linkPostId)return this.openPost(ad.linkPostId);
+    if(ad.linkUrl && /^https?:\/\//i.test(ad.linkUrl))return wx.setClipboardData({data:ad.linkUrl});
+    app.globalData.currentAd=ad;
+    wx.navigateTo({url:'/pages/rotation-detail/rotation-detail?id='+encodeURIComponent(ad.id)});
   },
-
-  onPullDownRefresh() {
-    this.setData({ page: 1, hasMore: true });
-    this.loadPosts().then(() => wx.stopPullDownRefresh());
-  },
-
-  onReachBottom() {
-    if (this.data.hasMore && !this.data.loading) this.loadMore();
-  },
-
-  initLocation() {
-    getCurrentLocation().then((loc) => {
-      this.setData({ latitude: loc.latitude, longitude: loc.longitude, city: loc.city || '当前位置' });
-      // 定位成功后，仅在有真实城市名时才按城市筛选
-      const city = loc.city || '';
-      if (city) {
-        this.setData({ city });
-        this.loadPosts();
-      }
-    }).catch(() => {
-      this.setData({ city: '' });
-    });
-  },
-
-  /** 搜索：弹输入框，空内容则清空关键词 */
-  onSearch() {
-    wx.showModal({
-      title: '搜索需求',
-      editable: true,
-      placeholderText: '输入关键词，如：药店、地铁',
-      content: this.data.keyword || '',
-      success: (r) => {
-        if (!r.confirm) return;
-        const kw = (r.content || '').trim();
-        this.setData({ keyword: kw });
-        this.loadPosts();
-      },
-    });
-  },
-
-  loadPosts() {
-    this.setData({ loading: true });
-    const params = { page: 1, pageSize: this.data.pageSize, sort: this.data.currentSort };
-    if (this.data.keyword) params.keyword = this.data.keyword;
-    const city = this.data.city;
-    if (city && !['当前位置', '定位中', '定位中...'].includes(city)) {
-      params.city = city;
-    }
-    if (this.data.latitude && this.data.longitude) {
-      params.latitude = this.data.latitude;
-      params.longitude = this.data.longitude;
-    }
-    return postApi.getList(params)
-      .then((res) => {
-        const list = (Array.isArray(res.data) ? res.data : res.data?.list || []).map(item => this.formatPost(item));
-        this.setData({ postList: list, page: 1, hasMore: list.length >= this.data.pageSize, loading: false });
-        this.startCountdown();
-      }).catch(() => this.setData({ loading: false }));
-  },
-
-  loadMore() {
-    const nextPage = this.data.page + 1;
-    this.setData({ loading: true });
-    const params = { page: nextPage, pageSize: this.data.pageSize, sort: this.data.currentSort };
-    if (this.data.keyword) params.keyword = this.data.keyword;
-    const city = this.data.city;
-    if (city && !['当前位置', '定位中', '定位中...'].includes(city)) {
-      params.city = city;
-    }
-    if (this.data.latitude && this.data.longitude) {
-      params.latitude = this.data.latitude;
-      params.longitude = this.data.longitude;
-    }
-    postApi.getList(params)
-      .then((res) => {
-        const newList = (Array.isArray(res.data) ? res.data : res.data?.list || []).map(item => this.formatPost(item));
-        this.setData({ postList: this.data.postList.concat(newList), page: nextPage, hasMore: newList.length >= this.data.pageSize, loading: false });
-      }).catch(() => this.setData({ loading: false }));
-  },
-
-  formatPost(item) {
-    let distance = '';
-    if (this.data.latitude && item.latitude) {
-      distance = formatDistance(getDistance(this.data.latitude, this.data.longitude, item.latitude, item.longitude));
-    }
-    return { ...item, distance };
-  },
-
-  async onSortChange(e) {
-    const sort = e.currentTarget.dataset.sort;
-    if (sort === this.data.currentSort) return;
-
-    // 选择"离我最近"时，确保有定位
-    if (sort === 'nearest') {
-      if (!this.data.latitude || !this.data.longitude) {
-        wx.showLoading({ title: '获取定位中...' });
-        try {
-          const loc = await getCurrentLocation();
-          this.setData({
-            latitude: loc.latitude,
-            longitude: loc.longitude,
-            city: loc.city || '当前位置'
-          });
-        } catch (err) {
-          wx.hideLoading();
-          wx.showModal({
-            title: '需要定位权限',
-            content: '使用"离我最近"排序需要获取您的位置，是否去设置？',
-            confirmText: '去设置',
-            success: (res) => {
-              if (res.confirm) {
-                wx.openSetting();
-              }
-            }
-          });
-          return;
-        }
-        wx.hideLoading();
-      }
-    }
-
-    this.setData({ currentSort: sort });
-    this.loadPosts();
-  },
-
-  // 手动选择位置（地图选点）
-  async onChooseCity() {
+  onReachBottom(){if(!this.data.loading && this.data.more && !this.data.failed)this.load(false);},
+  retry(){this.load(this.resetFailed);},
+  async load(reset){
+    if(!reset && (this.busy || !this.data.more))return;
+    const version=++this.version;
+    this.busy=true;
+    const page=reset?1:this.page+1;
+    const {sort,keyword,channel,point}=this.data;
+    const params={page,pageSize,sort};
+    if(keyword)params.keyword=keyword;
+    if(channel==='merchant')params.postType='merchant';
+    if(point){params.latitude=point.latitude;params.longitude=point.longitude;}
+    this.setData({loading:true,failed:false});
     try {
-      // 打开地图让用户选择位置
-      const loc = await chooseLocation();
-      this.setData({
-        latitude: loc.latitude,
-        longitude: loc.longitude,
-        city: loc.name || loc.address || '已选位置'
-      });
-      wx.showToast({ title: '位置已更新', icon: 'success' });
-      this.loadPosts();
-    } catch (err) {
-      // 用户取消选点，不做处理
-      if (err.errMsg && err.errMsg.includes('cancel')) {
-        return;
+      const res=await postApi.getList(params);
+      if(version!==this.version)return;
+      const rows=Array.isArray(res.data)?res.data:res.data.list;
+      const list=reset?[]:this.data.posts.slice();
+      const ids=new Set(list.map(p=>p.id));
+      for(const p of rows){
+        if(ids.has(p.id))continue;
+        ids.add(p.id);
+        const distance=point && Number.isFinite(p.latitude) && Number.isFinite(p.longitude)?formatDistance(getDistance(point.latitude,point.longitude,p.latitude,p.longitude)):'';
+        const u=p.user||{};
+        list.push({...p,avatar:resolveAvatar(u.avatarUrl),mine:!!u.id && u.id===app.globalData.userId,distance,time:timeLabel(p)});
       }
-      // 选点失败，尝试获取当前定位作为备选
-      try {
-        const loc = await getCurrentLocation();
-        this.setData({
-          latitude: loc.latitude,
-          longitude: loc.longitude,
-          city: loc.city || '当前位置'
-        });
-        wx.showToast({ title: '已更新为当前位置', icon: 'success' });
-        this.loadPosts();
-      } catch (locErr) {
-        wx.showModal({
-          title: '获取定位失败',
-          content: '无法获取位置，请检查定位权限',
-          confirmText: '去设置',
-          success: (res) => {
-            if (res.confirm) {
-              wx.openSetting();
-            }
-          }
-        });
-      }
-    }
+      this.page=page;
+      this.setData({posts:list,more:rows.length>=pageSize && (reset || list.length>this.data.posts.length)});
+    } catch(e){if(version===this.version){this.resetFailed=reset;this.setData({failed:true});}}
+    finally {if(version===this.version){this.busy=false;this.setData({loading:false});}}
   },
-
-  onGoCreate() {
-    wx.navigateTo({ url: '/pages/post-create/post-create' });
+  reset(patch){this.setData({...patch,posts:[],more:true});this.load(true);},
+  onInput(e){this.setData({draft:e.detail.value});if(!e.detail.value && this.data.keyword)this.clearSearch();},
+  search(){const keyword=this.data.draft.trim();this.reset({draft:keyword,keyword});},
+  clearSearch(){this.reset({draft:'',keyword:''});},
+  changeChannel(e){const channel=e.currentTarget.dataset.id;if(channel!==this.data.channel)this.reset({channel});},
+  async changeSort(e){
+    const sort=e.currentTarget.dataset.id;
+    if(this.data.locating || sort===this.data.sort)return;
+    if(sort==='nearest' && !this.data.point){
+      this.setData({locating:true});
+      try{const loc=await getCurrentLocation();this.reset({sort,point:{...loc,name:loc.district||loc.city||'当前位置'}});}
+      catch(e){ /* 定位工具负责提示，保留原排序 */ }
+      finally{this.setData({locating:false});}
+    } else this.reset({sort});
   },
-
-  onGoDetail(e) {
-    const id = e.currentTarget.dataset.id;
-    wx.navigateTo({ url: `/pages/post-detail/post-detail?id=${id}` });
+  choosePoint(){
+    if(this.data.locating)return;
+    chooseLocation().then(p=>this.reset({point:{...p,name:p.name||p.address||'已选地点'},sort:'nearest'})).catch(e=>{
+      if(!/cancel/.test(e.errMsg||''))wx.showToast({title:'无法选点，请检查定位权限',icon:'none'});
+    });
   },
-
-  startCountdown() {
-    if (this._countdownTimer) clearInterval(this._countdownTimer);
-    this._countdownTimer = setInterval(() => {
-      const now = Date.now();
-      const map = {};
-      let changed = false;
-      this.data.postList.forEach((post) => {
-        const deadline = new Date(post.deadline).getTime();
-        if (deadline > now) {
-          const diff = deadline - now;
-          const h = Math.floor(diff / 3600000);
-          const m = Math.floor((diff % 3600000) / 60000);
-          map[post.id] = h > 0 ? `${h}时${m}分` : `${m}分钟`;
-          changed = true;
-        } else {
-          map[post.id] = '已截止';
-        }
-      });
-      if (changed) this.setData({ countdownMap: map });
-    }, 60000);
-  },
-
-  onUnload() {
-    if (this._countdownTimer) clearInterval(this._countdownTimer);
-  },
+  openPost(id){wx.navigateTo({url:'/pages/post-detail/post-detail?id='+encodeURIComponent(id)});},
+  detail(e){this.openPost(e.currentTarget.dataset.id);},
+  dismiss(){this.setData({hint:false});wx.setStorageSync(guideKey,true);},
+  openGuide(){this.dismiss();this.setData({guide:true,helping:false});},
+  closeGuide(){this.setData({guide:false});},
+  guideTab(e){this.setData({helping:e.currentTarget.dataset.tab==='help'});},
+  start(){this.closeGuide();if(!this.data.helping)wx.navigateTo({url:'/pages/post-create/post-create'});},
+  noop(){}
 });

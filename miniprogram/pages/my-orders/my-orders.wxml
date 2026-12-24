@@ -1,42 +1,67 @@
 <view class="page-my-orders">
-  <view class="native-tabs">
+  <view class="tab-bar">
     <view
       wx:for="{{tabs}}"
       wx:key="value"
-      class="native-tab {{currentTab === item.value ? 'active' : ''}}"
+      class="tab-item {{currentTab === item.value ? 'active' : ''}}"
       data-value="{{item.value}}"
       bindtap="onTabChange"
     >{{item.label}}</view>
   </view>
 
-  <view class="native-loading" wx:if="{{loading}}"><text>加载中...</text></view>
-  <view class="native-empty" wx:elif="{{orders.length === 0}}"><text class="native-empty-text">暂无接单记录</text></view>
+  <view class="state-loading" wx:if="{{loading && orders.length === 0}}"><text>加载中...</text></view>
 
-  <view wx:else>
-    <view class="card" wx:for="{{orders}}" wx:key="id">
-      <view class="flex justify-between items-center" bindtap="onGoDetail" data-postid="{{item.postId}}">
-        <text class="text-bold text-ellipsis" style="flex:1">{{item.postTitle}}</text>
-        <text class="text-primary" style="margin-left:16rpx">💰 {{item.rewardAmount}}</text>
+  <view class="list" wx:elif="{{orders.length > 0}}">
+    <view
+      class="order-card"
+      wx:for="{{orders}}"
+      wx:key="id"
+      data-postid="{{item.postId}}"
+      data-orderid="{{item.id}}"
+      data-dot="{{item.dotColor}}"
+      bindtap="onGoDetail"
+    >
+      <view class="order-top">
+        <view class="order-title-row">
+          <view wx:if="{{item.dotClass}}" class="dot {{item.dotClass}}"></view>
+          <text class="order-title">{{item.postTitle}}</text>
+        </view>
+        <text class="tag {{item.statusClass}}">{{item.statusText}}</text>
       </view>
 
-      <text wx:if="{{item.locationName}}" class="text-placeholder" style="display:block;margin-top:8rpx">📍 {{item.locationName}}</text>
+      <view class="order-meta">
+        <view class="meta-row">
+          <image class="ic-xs" src="/assets/icons/coin.png" mode="aspectFit" />
+          <text class="reward">{{item.rewardAmount}} 积分</text>
+        </view>
+        <view class="meta-row" wx:if="{{item.locationName}}">
+          <image class="ic-xs" src="/assets/icons/pin.png" mode="aspectFit" />
+          <text class="meta-text">{{item.locationName}}</text>
+        </view>
+      </view>
 
-      <view class="flex justify-between items-center" style="margin-top:16rpx">
-        <text class="text-placeholder">{{item.timeText}}</text>
-        <view class="order-actions">
-          <button
-            wx:if="{{item.status === 'accepted'}}"
-            size="mini"
-            type="primary"
-            data-orderid="{{item.id}}"
-            data-postid="{{item.postId}}"
-            bindtap="onGoSubmit"
-          >去提交</button>
-          <view wx:elif="{{item.status === 'submitted'}}" class="tag tag-warning">{{item.statusText}}</view>
-          <view wx:elif="{{item.status === 'selected'}}" class="tag tag-success">{{item.statusText}}</view>
-          <view wx:else class="tag tag-danger">{{item.statusText}}</view>
+      <view class="order-foot">
+        <view class="meta-row">
+          <image class="ic-xs" src="/assets/icons/clock.png" mode="aspectFit" />
+          <text class="meta-text">{{item.timeText}}</text>
+        </view>
+        <view
+          wx:if="{{item.status === 'accepted'}}"
+          class="submit-btn"
+          data-orderid="{{item.id}}"
+          data-postid="{{item.postId}}"
+          catchtap="onGoSubmit"
+        >去提交</view>
+        <view wx:else class="detail-link">
+          <text>查看详情</text>
+          <image class="ic-arrow" src="/assets/icons/right.png" mode="aspectFit" />
         </view>
       </view>
     </view>
+  </view>
+
+  <view class="state-empty" wx:else>
+    <image class="state-empty-img" src="/assets/waiting.png" mode="aspectFit" />
+    <text class="state-empty-text">暂无接单记录</text>
   </view>
 </view>

@@ -1,21 +1,4 @@
-.page-detail { padding-bottom: 140rpx; }
-.poster-row { display: flex; align-items: center; gap: 16rpx; }
-.avatar { width: 80rpx; height: 80rpx; border-radius: 50%; }
-.avatar-sm { width: 48rpx; height: 48rpx; border-radius: 50%; }
-.poster-info { display: flex; align-items: center; gap: 12rpx; }
-.desc { display: block; line-height: 1.6; margin: 16rpx 0; }
-.meta-list { display: flex; flex-direction: column; gap: 8rpx; }
-.section-title { display: block; font-size: 30rpx; margin-bottom: 16rpx; }
-.submission-item { padding: 20rpx 0; border-bottom: 1rpx solid #F0F0F0; }
-.submission-item:last-child { border-bottom: none; }
-.sub-header { display: flex; align-items: center; gap: 12rpx; margin-bottom: 12rpx; }
-.sub-desc { display: block; font-size: 26rpx; margin-bottom: 12rpx; }
-.sub-images { display: flex; gap: 12rpx; margin-bottom: 12rpx; }
-.sub-img { width: 160rpx; height: 160rpx; border-radius: 8rpx; }
-.bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; background: #FFF; padding: 16rpx 24rpx; box-shadow: 0 -2rpx 12rpx rgba(0,0,0,0.06); }
-.loading-center { padding: 200rpx 0; text-align: center; }
-
-/* ========== 加急区 ========== */
+.page-detail{padding:8rpx 0 calc(165rpx + env(safe-area-inset-bottom))}.post-info{padding:34rpx}.byline,.facts,.place,.reply-heading,.progress,.bottom-bar{display:flex;align-items:center}.byline{gap:14rpx}.face{width:62rpx;height:62rpx;border-radius:50%;flex:none}.name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;font-weight:600}.light{color:#61766f;font-size:24rpx}.headline{font-size:40rpx;line-height:1.4;font-weight:750;margin:24rpx 0 12rpx}.copy,.caption{font-size:29rpx;color:#3b564c;line-height:1.8;white-space:pre-wrap;word-break:break-all}.place{color:#006957;padding:15rpx 20rpx;background:#eff6f1;border-radius:16rpx;font-size:26rpx;margin-top:20rpx}.place image{width:30rpx;height:30rpx;margin-right:10rpx;flex:none}.facts{padding:24rpx 0 0;margin-top:24rpx;border-top:1rpx solid #e1e9e3;justify-content:space-between}.facts view{font-size:29rpx;font-weight:600}.facts view:last-child{text-align:right}.facts view text:first-child{display:block;font-size:23rpx;color:#61766f;font-weight:400}.amount{color:#a45312}.reply-heading{justify-content:space-between;font-size:32rpx;font-weight:700;margin:32rpx 28rpx 20rpx}.reply-heading view,.flag{font-size:24rpx;background:#e4f2eb;color:#006957;border-radius:15rpx;padding:10rpx 17rpx}.reports{padding:0 24rpx;display:flex;flex-wrap:wrap;gap:18rpx}.report{width:100%;padding:28rpx;background:white;border-radius:30rpx;border:1rpx solid #e1e9e3;display:flex;flex-direction:column}.report.selected{border-color:#75bca2}.report .light{margin:10rpx 0}.gallery{display:flex;flex-wrap:wrap;gap:10rpx;margin-top:10rpx}.shot{width:23%;height:100rpx;border-radius:12rpx}.hero-shot{width:100%;height:380rpx;border-radius:19rpx}.caption{margin:16rpx 0 22rpx}.pick{background:#006957;color:white;margin:auto 0 0 auto;font-size:26rpx;border-radius:20rpx;line-height:72rpx}.compare .report{width:342rpx;padding:16rpx}.compare .hero-shot{height:220rpx}.compare .shot:not(.hero-shot){height:58rpx;width:22%}.compare .caption,.compare .name{font-size:25rpx}.compare .pick{width:100%}.compare .face{width:45rpx;height:45rpx}.compare .flag{padding:3rpx 7rpx;font-size:21rpx}.progress{justify-content:space-between;margin-top:20rpx;font-size:26rpx}.bottom-bar{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#fff;border-top:1rpx solid #e1e9e3;justify-content:space-between;padding:18rpx 30rpx calc(18rpx + env(safe-area-inset-bottom))}.bottom-bar button{margin:0;min-width:265rpx}
 .urgent-card {
   margin-top: 16rpx;
 }
@@ -29,7 +12,7 @@
 .urgent-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #262626;
+  color: #163730;
 }
 
 .urgent-badge {
@@ -49,7 +32,7 @@
 }
 
 .urgent-rejected {
-  color: #8C8C8C;
+  color: #61766f;
   background-color: #F5F5F5;
 }
 
@@ -67,7 +50,7 @@
 .urgent-desc {
   display: block;
   font-size: 24rpx;
-  color: #8C8C8C;
+  color: #61766f;
   margin-top: 8rpx;
   line-height: 1.6;
 }
@@ -84,14 +67,14 @@
 .urgent-btn {
   padding: 14rpx 40rpx;
   border-radius: 36rpx;
-  background-color: #1677FF;
+  background-color: #006957;
   color: #FFFFFF;
   font-size: 26rpx;
 }
 
 .urgent-btn.ghost {
-  background-color: #F0F7FF;
-  color: #1677FF;
+  background-color: #e3f2eb;
+  color: #006957;
 }
 
 /* ========== 时长选择弹层 ========== */
@@ -125,7 +108,7 @@
 .sheet-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #262626;
+  color: #163730;
 }
 
 .sheet-close {
@@ -137,7 +120,7 @@
 .sheet-desc {
   display: block;
   font-size: 24rpx;
-  color: #8C8C8C;
+  color: #61766f;
   margin-top: 12rpx;
   line-height: 1.6;
 }
@@ -157,8 +140,8 @@
 }
 
 .dur-item.selected {
-  border-color: #1677FF;
-  background-color: #F0F7FF;
+  border-color: #006957;
+  background-color: #e3f2eb;
 }
 
 .dur-left {
@@ -168,7 +151,7 @@
 
 .dur-label {
   font-size: 28rpx;
-  color: #262626;
+  color: #163730;
   font-weight: 500;
 }
 
@@ -182,7 +165,7 @@
 .dur-cost {
   font-size: 28rpx;
   font-weight: 600;
-  color: #FF6034;
+  color: #a45312;
 }
 
 .sheet-btn {
@@ -192,14 +175,14 @@
   align-items: center;
   justify-content: center;
   border-radius: 44rpx;
-  background-color: #1677FF;
+  background-color: #006957;
   color: #FFFFFF;
   font-size: 30rpx;
   font-weight: 500;
 }
 
 .sheet-btn.disabled {
-  background-color: #A8C8FF;
+  background-color: #a7c9bc;
 }
 
 /* ========== 提交列表补充 ========== */

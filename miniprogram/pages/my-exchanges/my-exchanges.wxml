@@ -1,9 +1,26 @@
 <view class="page-exchanges">
-  <view class="list">
+  <!-- 代金券入口 -->
+  <view class="voucher-entry" bindtap="onGoVouchers">
+    <view class="entry-icon">
+      <image class="ic" src="/assets/icons/ticket.png" mode="aspectFit" />
+    </view>
+    <view class="entry-main">
+      <text class="entry-title">我的代金券</text>
+      <text class="entry-desc">查看兑换码与核销状态</text>
+    </view>
+    <image class="ic-arrow" src="/assets/icons/right.png" mode="aspectFit" />
+  </view>
+
+  <view class="list" wx:if="{{list.length > 0}}">
     <view class="record-card" wx:for="{{list}}" wx:key="id">
       <view class="record-thumb">
         <image wx:if="{{item.cover}}" class="thumb-img" src="{{item.cover}}" mode="aspectFill" lazy-load />
-        <text wx:else class="thumb-icon">{{item.isVoucher ? '🎫' : '🎁'}}</text>
+        <image
+          wx:else
+          class="thumb-icon"
+          src="/assets/icons/{{item.isVoucher ? 'ticket' : 'bag'}}.png"
+          mode="aspectFit"
+        />
       </view>
       <view class="record-info">
         <view class="record-top">
@@ -13,16 +30,17 @@
         <text wx:if="{{item.isVoucher && item.redeemCode}}" class="record-code">兑换码 {{item.redeemCode}}</text>
         <text wx:if="{{item.expireText}}" class="record-expire">{{item.expireText}}</text>
         <view class="record-bottom">
-          <text class="record-cost">-{{item.pointsCost}} 积分</text>
+          <text class="record-cost">−{{item.pointsCost}} 积分</text>
           <text class="record-time">{{item.timeText}}</text>
         </view>
       </view>
     </view>
   </view>
 
-  <view class="native-loading" wx:if="{{loading}}"><text>加载中...</text></view>
-  <view class="native-empty" wx:elif="{{initialized && list.length === 0}}">
-    <text class="native-empty-text">还没有兑换过东西</text>
+  <view class="state-loading" wx:if="{{loading}}"><text>加载中...</text></view>
+  <view class="state-empty" wx:elif="{{initialized && list.length === 0}}">
+    <image class="state-empty-img" src="/assets/waiting.png" mode="aspectFit" />
+    <text class="state-empty-text">还没有兑换过东西</text>
     <view class="empty-btn" bindtap="onGoShop"><text>去商城逛逛</text></view>
   </view>
   <view class="list-end" wx:elif="{{list.length > 0 && !hasMore}}"><text>没有更多了</text></view>

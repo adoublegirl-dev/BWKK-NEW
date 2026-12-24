@@ -1,3 +1,4 @@
+const merchantList = require('../../utils/merchant-list');
 const merchantApi = require('../../services/merchant');
 
 // 兑换码字符集：排除了容易混淆的 I、O、0、1
@@ -11,7 +12,9 @@ const STATUS_TEXT = {
 };
 
 Page({
+  loadNext:merchantList.loadNext,
   data: {
+    mode: 'scan',
     code: '',
     voucher: null,
     querying: false,
@@ -43,16 +46,25 @@ Page({
     return s;
   },
 
+  onSwitchMode(e) {
+    const mode = e.currentTarget.dataset.mode;
+    if (!mode || mode === this.data.mode) return;
+    if (this.data.redeeming || this.data.querying) return;
+    this.setData({ mode });
+  },
+
   onScan() {
-    if (this.data.redeeming) return;
+    if (this.data.redeeming || this.data.querying) return;
     wx.scanCode({
       scanType: ['qrCode'],
       success: (res) => {
         const code = this.extractCode(res.result);
         if (!CODE_PATTERN.test(code)) {
           wx.showToast({ title: '不是有效的代金券码', icon: 'none' });
+          this.setData({ mode: 'manual' });
           return;
         }
+        this.setData({ mode: 'scan' });
         this.setData({ code, voucher: null, justRedeemed: false });
         this.doQuery(code);
       },
@@ -60,17 +72,19 @@ Page({
         // 用户主动取消不提示
         const msg = (err && err.errMsg) || '';
         if (msg.indexOf('cancel') >= 0) return;
-        wx.showToast({ title: '扫码失败', icon: 'none' });
+        wx.showToast({ title: '扫码失败，请手动输入兑换码', icon: 'none' });
+        this.setData({ mode: 'manual' });
       },
     });
   },
 
   onCodeInput(e) {
     const v = (e.detail.value || '').toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, '');
-    this.setData({ code: v });
+    this.setData({ code:v, voucher:null, canRedeem:false, justRedeemed:false });
   },
 
   onQueryTap() {
+    if (this.data.querying || this.data.redeeming) return;
     const code = this.data.code;
     if (!CODE_PATTERN.test(code)) {
       wx.showToast({ title: '请输入 8 位兑换码', icon: 'none' });
@@ -80,7 +94,7 @@ Page({
   },
 
   doQuery(code) {
-    this.setData({ querying: true });
+    this.setData({querying:true, voucher:null, canRedeem:false, justRedeemed:false});
     wx.showLoading({ title: '查询中...', mask: true });
 
     merchantApi.queryVoucherByCode(code)
@@ -93,7 +107,7 @@ Page({
           return;
         }
         const status = v.status;
-        const canRedeem = status === 'assigned' || status === 'unused';
+        const canRedeem = status === 'assigned';
         this.setData({
           voucher: {
             ...v,
@@ -134,9 +148,10 @@ Page({
 
     wx.showModal({
       title: '确认核销',
-      content: `核销兑换码 ${v.redeemCode}？面值 ${v.faceValue} 积分。核销后不可撤销。`,
+      content: `核销兑换码 ${v.redeemCode}？面值 ${v.faceValue} 积分。\n核销后不可撤销，请再次核对。`,
       confirmText: '确认核销',
-      confirmColor: '#F5222D',
+      cancelText: '再核对一下',
+      confirmColor: '#A45312',
       success: (res) => {
         if (res.confirm) this.doRedeem();
       },
@@ -171,12 +186,12 @@ Page({
   },
 
   onNext() {
-    this.setData({ code: '', voucher: null, justRedeemed: false, canRedeem: false, statusText: '' });
+    this.setData({ mode: 'scan', code: '', voucher: null, justRedeemed: false, canRedeem: false, statusText: '' });
     this.onScan();
   },
 
   onReset() {
-    this.setData({ code: '', voucher: null, justRedeemed: false, canRedeem: false, statusText: '' });
+    this.setData({ mode: 'manual', code: '', voucher: null, justRedeemed: false, canRedeem: false, statusText: '' });
   },
 
   loadHistory() {
@@ -188,7 +203,7 @@ Page({
           ...h,
           timeText: this.formatTime(h.redeemedAt),
         }));
-        this.setData({ history, loadingHistory: false });
+        this.setData({history:history.map(h=>({...h,maskedCode:merchantList.mask(h.redeemCode)})), historyMore:raw.length===10, loadingHistory:false});
       })
       .catch(() => this.setData({ loadingHistory: false }));
   },

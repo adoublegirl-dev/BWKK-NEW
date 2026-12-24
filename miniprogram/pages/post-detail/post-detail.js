@@ -19,7 +19,7 @@ Page({
     isOwner: false,
     myOrderId: '',
     countdown: '',
-    submissions: [],
+    submissions: [], compare:false, replyLoading:false, replyFailed:false, confirming:false, accepting:false,
     loading: true,
 
     // 发帖人信息（后端返回在 user 里，不是 poster）
@@ -92,6 +92,7 @@ Page({
           else if (myOrder.status === 'submitted') actionType = 'submitted';
           else if (myOrder.status === 'selected') actionType = 'selected';
           else if (myOrder.status === 'rejected') actionType = 'rejected';
+          else if (myOrder.status === 'expired') actionType = 'expired';
         }
       }
 
@@ -100,6 +101,7 @@ Page({
         actionType,
         isOwner,
         myOrderId,
+        deadlineText:this.formatTime(post.deadline),
         posterName: u.nickname || '用户',
         posterAvatar: resolveAvatar(u.avatarUrl),
         posterCredit: u.posterCredit != null ? u.posterCredit : 100,
@@ -192,7 +194,7 @@ Page({
       title: `确认${actionText}加急`,
       content: `${actionText} ${opt.label}，消耗 ${costText}。${this.data.urgentMode === 'apply' ? '提交后等待审核，通过才会生效。' : ''}`,
       confirmText: `确认${actionText}`,
-      confirmColor: '#1677FF',
+      confirmColor: '#006957',
       success: (r) => {
         if (r.confirm) this.doSubmitUrgent(duration);
       },
@@ -225,9 +227,18 @@ Page({
 
   // ==================== 原有逻辑 ====================
 
+  toggleCompare(){this.setData({compare:!this.data.compare});},
+  reloadReplies(){if(this.data.isOwner)this.loadSubmissions(this.data.id);},
+  viewReplies(){
+    this.reloadReplies();
+    wx.pageScrollTo({selector:'#replies',duration:250});
+  },
   loadSubmissions(id) {
+    const version=this.replyVersion=(this.replyVersion||0)+1;
+    this.setData({replyLoading:true,replyFailed:false});
     orderApi.getSubmissions(id)
       .then((res) => {
+        if(version!==this.replyVersion)return;
         const raw = Array.isArray(res.data) ? res.data : [];
         const submissions = raw.map((s) => {
           let imgs = [];
@@ -245,17 +256,23 @@ Page({
           return {
             ...s,
             orderId: s.id,
+            time: (s.submittedAt ? this.formatTime(s.submittedAt) : ''),
             doerName: u.nickname || '接单人',
             doerAvatar: resolveAvatar(u.avatarUrl),
             images: resolveImages(imgs),
             statusText: s.status === 'selected' ? '已选中' : '待确认',
           };
         });
-        this.setData({ submissions });
+        submissions.sort((a,b)=>Number(b.status==='selected')-Number(a.status==='selected'));
+        this.setData({ submissions,replyLoading:false,hasChoice:submissions.some(x=>x.status==='selected') });
       })
-      .catch(() => {});
+      .catch(() => {if(version===this.replyVersion)this.setData({replyLoading:false,replyFailed:true});});
   },
 
+  formatTime(t){
+    const d=new Date(t),pad=n=>String(n).padStart(2,'0');
+    return isNaN(d.getTime())?'':(d.getMonth()+1)+'月'+d.getDate()+'日 '+pad(d.getHours())+':'+pad(d.getMinutes());
+  },
   _startCountdown(deadline) {
     if (!deadline) return;
     if (this._timer) clearInterval(this._timer);
@@ -270,11 +287,13 @@ Page({
   },
 
   onAccept() {
+    if(this.data.accepting || this.data.myOrderId || this.data.actionType!=='idle')return;
+    this.setData({accepting:true});
     orderApi.accept(this.data.id).then(() => {
       wx.showToast({ title: '接单成功' });
       this.setData({ actionType: 'accepted' });
       this.loadDetail(this.data.id);
-    });
+    }).catch(()=>{}).finally(()=>this.setData({accepting:false}));
   },
 
   onGoSubmit() {
@@ -295,32 +314,20 @@ Page({
   },
 
   onConfirm(e) {
-    const orderId = e.currentTarget.dataset.orderid;
-    if (!orderId) {
-      wx.showToast({ title: '订单信息缺失', icon: 'none' });
-      return;
-    }
-    wx.showModal({
-      title: '确认选择',
-      content: '确认选择此回复？确认后悬赏积分将转给该接单人，操作不可撤销。',
-      confirmText: '确认选择',
-      confirmColor: '#1677FF',
-      success: (r) => {
-        if (!r.confirm) return;
-        wx.showLoading({ title: '结算中...', mask: true });
-        orderApi.confirm(orderId)
-          .then(() => {
-            wx.hideLoading();
-            wx.showToast({ title: '已确认，积分已结算', icon: 'success' });
-            this.loadDetail(this.data.id);
-          })
-          .catch(() => {
-            wx.hideLoading();
-          });
-      },
-    });
+    const {isOwner,post,submissions,confirming,hasChoice}=this.data;
+    const row=submissions.find(s=>s.orderId===e.currentTarget.dataset.orderid);
+    if(!isOwner || !row || row.status!=='submitted' || confirming || hasChoice || post.status!=='active')return;
+    this.setData({confirming:true});
+    wx.showModal({title:'确认采纳这份回复？',content:'将选中「'+row.doerName+'」的回复。其他回复将不再入选，操作不可撤销。',confirmText:'确认采纳',confirmColor:'#006957',
+      success:r=>{
+        if(!r.confirm){this.setData({confirming:false});return;}
+        orderApi.confirm(row.orderId).then(()=>{
+          this.setData({hasChoice:true});
+          wx.showToast({title:'已采纳回复',icon:'success'});
+          this.loadDetail(this.data.id);
+        }).catch(()=>{}).finally(()=>this.setData({confirming:false}));
+      },fail:()=>this.setData({confirming:false})});
   },
-
   onShareAppMessage() {
     return { title: this.data.post?.title || '帮我看看', path: '/pages/post-detail/post-detail?id=' + this.data.id };
   }

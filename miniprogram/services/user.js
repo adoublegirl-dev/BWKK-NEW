@@ -1,7 +1,7 @@
 /**
  * 用户相关 API
  */
-const { get, put } = require('../utils/request');
+const { get, put, post } = require('../utils/request');
 
 const userApi = {
   /**
@@ -20,6 +20,19 @@ const userApi = {
    * @param {Object} data - { nickname, avatarUrl, city, bio }
    */
   updateProfile: (data) => put('/users/profile', data),
+
+  /**
+   * 发送邮箱验证码
+   * @param {string} email
+   * @param {string} type - login | bind | register
+   */
+  sendEmailCode: (email, type) => post('/auth/send-email-code', { email, type: type || 'bind' }, { needAuth: false }),
+
+  /**
+   * 为当前账号设置后台登录凭据（邮箱 + 密码）
+   * @param {Object} data - { email, code, password }
+   */
+  setCredentials: (data) => post('/auth/set-credentials', data),
 
   /**
    * 上传图片到服务器，返回 { url }

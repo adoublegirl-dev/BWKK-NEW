@@ -1,4 +1,5 @@
 const orderApi = require('../../services/order');
+const { post } = require('../../utils/request');
 
 // 后端订单状态：accepted | submitted | selected | rejected | expired
 const TABS = [
@@ -17,6 +18,14 @@ const STATUS_TEXT = {
   expired: '已失效',
 };
 
+const STATUS_CLASS = {
+  accepted: 'tag-todo',
+  submitted: 'tag-wait',
+  selected: 'tag-done',
+  rejected: 'tag-mute',
+  expired: 'tag-mute',
+};
+
 function formatTime(v) {
   if (!v) return '';
   const d = new Date(v);
@@ -31,6 +40,7 @@ Page({
     currentTab: 'all',
     orders: [],
     loading: false,
+    initialized: false,
   },
 
   onShow() {
@@ -39,40 +49,52 @@ Page({
 
   onTabChange(e) {
     const value = e.currentTarget.dataset.value;
-    if (value === this.data.currentTab) return;
+    if (!value || value === this.data.currentTab) return;
     this.setData({ currentTab: value, orders: [] });
     this.loadOrders();
   },
 
   loadOrders() {
+    const seq = (this.reqSeq || 0) + 1;
+    this.reqSeq = seq;
     this.setData({ loading: true });
     orderApi.getMyOrders({ page: 1, pageSize: 20, status: this.data.currentTab })
       .then((res) => {
+        if (seq !== this.reqSeq) return;
         const raw = Array.isArray(res.data) ? res.data : [];
         const orders = raw.map((o) => {
           const p = o.post || {};
           return {
             ...o,
-            postId: p.id || '',
+            postId: p.id || o.postId || '',
             postTitle: p.title || '帮我看看',
             rewardAmount: p.rewardAmount || 0,
             locationName: p.locationName || '',
             statusText: STATUS_TEXT[o.status] || o.status,
+            statusClass: STATUS_CLASS[o.status] || 'tag-mute',
+            dotClass: o.dotColor ? `dot-${o.dotColor}` : '',
             timeText: formatTime(o.createdAt),
           };
         });
-        this.setData({ orders, loading: false });
+        this.setData({ orders, loading: false, initialized: true });
       })
-      .catch(() => this.setData({ loading: false }));
+      .catch(() => {
+        if (seq !== this.reqSeq) return;
+        this.setData({ loading: false, initialized: true });
+      });
   },
 
   onGoDetail(e) {
-    const postId = e.currentTarget.dataset.postid;
-    if (!postId) {
+    const { postid, orderid, dot } = e.currentTarget.dataset;
+    if (!postid) {
       wx.showToast({ title: '帖子信息缺失', icon: 'none' });
       return;
     }
-    wx.navigateTo({ url: '/pages/post-detail/post-detail?id=' + postId });
+    // 已选中未查看的订单：进入详情前标记为已查看（失败静默）
+    if (orderid && dot === 'green') {
+      post(`/orders/${orderid}/view`).catch(() => {});
+    }
+    wx.navigateTo({ url: '/pages/post-detail/post-detail?id=' + postid });
   },
 
   onGoSubmit(e) {

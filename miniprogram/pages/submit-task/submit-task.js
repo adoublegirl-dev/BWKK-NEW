@@ -47,6 +47,7 @@ Page({
   },
 
   onChooseImage() {
+    if(this.data.submitting)return;
     const remaining = 5 - this.data.images.length;
     if (remaining <= 0) {
       wx.showToast({ title: '最多 5 张图片', icon: 'none' });
@@ -65,7 +66,7 @@ Page({
   },
 
   onRemoveImage(e) {
-    if (this.data.uploading) return;
+    if (this.data.submitting) return;
     const idx = e.currentTarget.dataset.index;
     const images = this.data.images.slice();
     images.splice(idx, 1);
@@ -103,7 +104,7 @@ Page({
     }
     if (this.data.submitting) return;
 
-    this.setData({ submitting: true });
+    this.setData({ submitting:true,uploading:true });
 
     // 逐张上传拿到服务器地址，再按后端要求拼成 JSON 字符串提交
     let done = 0;
@@ -111,14 +112,19 @@ Page({
     this.setData({ uploadText: `上传图片 0/${total}` });
     wx.showLoading({ title: `上传图片 0/${total}`, mask: true });
 
-    const tasks = images.map((localPath) => userApi.uploadImage(localPath).then((r) => {
+    const upload = async () => {
+      const urls=[];
+      for(const localPath of images){
+      const r=await userApi.uploadImage(localPath);
       done += 1;
       wx.showLoading({ title: `上传图片 ${done}/${total}`, mask: true });
       this.setData({ uploadText: `上传图片 ${done}/${total}` });
-      return r.url;
-    }));
+      urls.push(r.url);
+      }
+      return urls;
+    };
 
-    Promise.all(tasks)
+    upload()
       .then((urls) => {
         wx.showLoading({ title: '提交中...', mask: true });
         // 后端对 images 做 JSON.parse，必须传字符串而不是数组
@@ -134,9 +140,11 @@ Page({
       })
       .catch((err) => {
         wx.hideLoading();
-        this.setData({ submitting: false, uploadText: '' });
+        this.setData({ submitting: false, uploading:false, uploadText: '' });
         if (err && err.message && err.message !== '未登录') {
-          wx.showToast({ title: err.message, icon: 'none' });
+          setTimeout(() => {
+            wx.showToast({ title: err.message, icon: 'none', duration: 2500 });
+          }, 120);
         }
       });
   },

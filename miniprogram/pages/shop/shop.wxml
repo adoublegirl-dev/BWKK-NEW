@@ -2,7 +2,7 @@
   <!-- 搜索 + 视图切换 -->
   <view class="shop-header">
     <view class="search-box">
-      <text class="search-icon">🔍</text>
+      <image class="ic-sm search-ic" src="/assets/icons/search.png" mode="aspectFit" />
       <input
         class="search-input"
         value="{{searchInput}}"
@@ -12,9 +12,17 @@
         bindinput="onSearchInput"
         bindconfirm="onSearchConfirm"
       />
-      <text wx:if="{{searchInput}}" class="search-clear" catchtap="onClearSearch">✕</text>
+      <image
+        wx:if="{{searchInput}}"
+        class="ic-xs clear-ic"
+        src="/assets/icons/close.png"
+        mode="aspectFit"
+        catchtap="onClearSearch"
+      />
     </view>
-    <view class="view-toggle" bindtap="onToggleView">{{viewMode === 'grid' ? '☰' : '▦'}}</view>
+    <view class="view-toggle" bindtap="onToggleView">
+      <image class="ic-sm" src="/assets/icons/{{viewMode === 'grid' ? 'tasks' : 'plaza'}}.png" mode="aspectFit" />
+    </view>
   </view>
 
   <!-- 分类 -->
@@ -61,7 +69,7 @@
     >
       <view class="thumb thumb-grid">
         <image wx:if="{{item.cover}}" class="thumb-img" src="{{item.cover}}" mode="aspectFill" lazy-load />
-        <text wx:else class="thumb-placeholder">🎁</text>
+        <image wx:else class="thumb-placeholder" src="/assets/icons/bag.png" mode="aspectFit" />
         <view wx:if="{{item.soldOut}}" class="sold-out-mask"><text>已兑完</text></view>
       </view>
       <view class="grid-info">
@@ -86,7 +94,7 @@
     >
       <view class="thumb thumb-list">
         <image wx:if="{{item.cover}}" class="thumb-img" src="{{item.cover}}" mode="aspectFill" lazy-load />
-        <text wx:else class="thumb-placeholder">🎁</text>
+        <image wx:else class="thumb-placeholder thumb-placeholder-sm" src="/assets/icons/bag.png" mode="aspectFit" />
         <view wx:if="{{item.soldOut}}" class="sold-out-mask"><text>已兑完</text></view>
       </view>
       <view class="list-info">
@@ -103,9 +111,10 @@
     </view>
   </view>
 
-  <view class="native-loading" wx:if="{{loading}}"><text>加载中...</text></view>
-  <view class="native-empty" wx:elif="{{initialized && products.length === 0}}">
-    <text class="native-empty-text">暂无商品</text>
+  <view class="state-loading" wx:if="{{loading}}"><text>加载中...</text></view>
+  <view class="state-empty" wx:elif="{{initialized && products.length === 0}}">
+    <image class="state-empty-img" src="/assets/waiting.png" mode="aspectFit" />
+    <text class="state-empty-text">暂无商品</text>
   </view>
   <view class="list-end" wx:elif="{{products.length > 0 && !hasMore}}">
     <text>没有更多了</text>

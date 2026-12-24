@@ -4,7 +4,7 @@ const paymentApi = require('../../services/payment');
 const { resolveAvatar } = require('../../utils/image');
 
 Page({
-  data: { userInfo: null, avatarSrc: '', availablePoints: 0, frozenPoints: 0, posterCredit: 100, doerCredit: 100, creditStatus: 'normal', frozenUntil: '' },
+  data: { userInfo: {}, avatarSrc: '', availablePoints: 0, frozenPoints: 0, posterCredit: 100, doerCredit: 100, creditStatus: 'normal', frozenUntil: '' },
 
   onShow() { this.loadProfile(); },
 
@@ -14,10 +14,10 @@ Page({
       this.setData({
         userInfo: d,
         avatarSrc: resolveAvatar(d.avatarUrl),
-        posterCredit: d.posterCredit,
-        doerCredit: d.doerCredit,
-        creditStatus: d.creditStatus,
-        frozenUntil: d.frozenUntil,
+        posterCredit: d.posterCredit != null ? d.posterCredit : 100,
+        doerCredit: d.doerCredit != null ? d.doerCredit : 100,
+        creditStatus: d.creditStatus || 'normal',
+        frozenUntil: d.frozenUntil || '',
       });
     }).catch(() => {});
     paymentApi.getBalance().then((res) => {

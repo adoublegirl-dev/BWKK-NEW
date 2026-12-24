@@ -11,3 +11,5 @@
 .input-placeholder {
   color: #BFBFBF;
 }
+
+.section-head{padding:22rpx 32rpx 0;font-size:36rpx;font-weight:700}.page-create{padding-bottom:calc(188rpx + env(safe-area-inset-bottom))}.page-create .card{padding:30rpx;margin:22rpx 28rpx}.page-create .text-placeholder{font-size:24rpx}.location-picker{background:#edf6f0;border-radius:20rpx;border-color:#d4e5dc}.submit-area{padding-bottom:calc(18rpx + env(safe-area-inset-bottom))}

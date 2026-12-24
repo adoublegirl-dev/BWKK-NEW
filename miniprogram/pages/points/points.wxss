@@ -1,16 +1,203 @@
-.points-overview { text-align: center; padding: 40rpx 24rpx; }
-.points-main { margin-bottom: 16rpx; }
-.points-value { display: block; font-size: 72rpx; font-weight: 700; }
-.points-sub { display: flex; justify-content: center; gap: 48rpx; }
-.points-sub view { font-size: 24rpx; }
-.filter-bar { display: flex; background: #FFF; padding: 16rpx 24rpx; gap: 24rpx; }
-.filter-item { font-size: 26rpx; color: #8C8C8C; padding: 8rpx 0; }
-.filter-item.active { color: #1677FF; font-weight: 600; border-bottom: 4rpx solid #1677FF; }
-.tx-list { padding: 0 24rpx; }
-.tx-item { display: flex; justify-content: space-between; align-items: center; padding: 24rpx 0; border-bottom: 1rpx solid #F0F0F0; }
-.tx-type { display: block; font-size: 28rpx; margin-bottom: 4rpx; }
-.tx-title { display: block; font-size: 24rpx; }
-.tx-time { display: block; font-size: 22rpx; margin-top: 4rpx; }
-.tx-right { text-align: right; }
-.tx-amount { display: block; font-size: 32rpx; font-weight: 600; }
-.tx-balance { display: block; font-size: 22rpx; margin-top: 4rpx; }
+.page-points {
+  min-height: 100vh;
+  background-color: #F5F7F4;
+  color: #163730;
+  padding-bottom: 40rpx;
+}
+
+.ic-xs { width: 26rpx; height: 26rpx; }
+.ic-sm { width: 32rpx; height: 32rpx; }
+
+/* 顶部积分卡 */
+.hero {
+  margin: 20rpx 24rpx 0;
+  padding: 36rpx 32rpx 34rpx;
+  border-radius: 32rpx;
+  background: linear-gradient(100deg, #064c41 10%, #0d5046 46%, #053930 100%);
+  color: #FFFFFF;
+  box-shadow: 0 12rpx 32rpx rgba(6, 63, 54, 0.18);
+}
+
+.hero-label {
+  display: flex;
+  align-items: center;
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.hero-label .ic-xs {
+  margin-right: 8rpx;
+  opacity: 0.9;
+}
+
+.hero-num {
+  display: block;
+  font-size: 80rpx;
+  font-weight: 700;
+  line-height: 1.15;
+  margin-top: 12rpx;
+  letter-spacing: 1rpx;
+}
+
+.hero-sub {
+  display: flex;
+  align-items: center;
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.hero-dot {
+  margin: 0 12rpx;
+}
+
+/* 筛选 */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 24rpx 4rpx;
+}
+
+.filter-item {
+  height: 60rpx;
+  padding: 0 30rpx;
+  margin-right: 14rpx;
+  display: flex;
+  align-items: center;
+  border-radius: 30rpx;
+  font-size: 25rpx;
+  color: #61766f;
+  background-color: #FFFFFF;
+}
+
+.filter-item.active {
+  color: #006957;
+  background-color: #DEF0E7;
+  font-weight: 600;
+}
+
+/* 记录列表 */
+.tx-card {
+  margin: 20rpx 24rpx 0;
+  padding: 8rpx 28rpx;
+  background-color: #FFFFFF;
+  border-radius: 32rpx;
+  box-shadow: 0 8rpx 28rpx rgba(22, 55, 48, 0.06);
+}
+
+.tx-item {
+  display: flex;
+  align-items: center;
+  padding: 26rpx 0;
+  border-bottom: 1rpx solid rgba(22, 55, 48, 0.07);
+}
+
+.tx-item:last-child {
+  border-bottom: none;
+}
+
+.tx-badge {
+  flex-shrink: 0;
+  width: 64rpx;
+  height: 64rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20rpx;
+  margin-right: 20rpx;
+}
+
+.tx-badge.in {
+  background-color: #DEF0E7;
+}
+
+.tx-badge.out {
+  background-color: #F7EEE4;
+}
+
+.tx-badge.out .ic-sm {
+  opacity: 0.85;
+}
+
+.tx-left {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tx-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #163730;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tx-type {
+  font-size: 22rpx;
+  color: #61766f;
+  margin-top: 6rpx;
+}
+
+.tx-right {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+}
+
+.tx-amount {
+  font-size: 32rpx;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.tx-amount.income {
+  color: #006957;
+}
+
+.tx-amount.expense {
+  color: #a45312;
+}
+
+.tx-balance {
+  font-size: 22rpx;
+  color: #61766f;
+  margin-top: 4rpx;
+}
+
+/* 状态 */
+.state-loading {
+  text-align: center;
+  font-size: 24rpx;
+  color: #61766f;
+  padding: 40rpx 0;
+}
+
+.state-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 100rpx 0 60rpx;
+}
+
+.state-empty-img {
+  width: 280rpx;
+  height: 200rpx;
+}
+
+.state-empty-text {
+  margin-top: 20rpx;
+  font-size: 26rpx;
+  color: #61766f;
+}
+
+.list-end {
+  text-align: center;
+  font-size: 22rpx;
+  color: #9aa9a3;
+  padding: 32rpx 0;
+}

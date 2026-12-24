@@ -1,5 +1,1 @@
-{
-  "usingComponents": {},
-  "navigationBarTitleText": "帮我看看",
-  "enablePullDownRefresh": true
-}
+{"navigationStyle":"custom","enablePullDownRefresh":true,"onReachBottomDistance":110,"backgroundTextStyle":"dark"}

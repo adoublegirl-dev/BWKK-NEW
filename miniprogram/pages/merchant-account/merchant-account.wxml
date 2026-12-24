@@ -1,0 +1,108 @@
+<view class="page-maccount">
+  <view class="card status-card">
+    <view class="status-head">
+      <image class="ic-sm" src="/assets/icons/store.png" mode="aspectFit" />
+      <text class="status-title">登录方式</text>
+    </view>
+    <view class="status-row">
+      <text class="status-label">微信登录</text>
+      <view class="status-pill ok">
+        <image class="ic-xs" src="/assets/icons/check.png" mode="aspectFit" />
+        <text>已启用</text>
+      </view>
+    </view>
+    <view class="status-row">
+      <text class="status-label">后台登录</text>
+      <view wx:if="{{currentEmail}}" class="status-pill ok">
+        <image class="ic-xs" src="/assets/icons/check.png" mode="aspectFit" />
+        <text>已设置</text>
+      </view>
+      <view wx:else class="status-pill warn">
+        <image class="ic-xs" src="/assets/icons/clock.png" mode="aspectFit" />
+        <text>未设置</text>
+      </view>
+    </view>
+    <view wx:if="{{currentEmail}}" class="status-row">
+      <text class="status-label">登录账号</text>
+      <text class="status-value">{{maskedEmail}}</text>
+    </view>
+  </view>
+
+  <view class="tip">
+    <image class="ic-tip" src="/assets/icons/guide.png" mode="aspectFit" />
+    <text class="tip-text">这里设置的是<text class="tip-em">商家后台（网页版）</text>的登录邮箱和密码，和微信登录是两套。设置之后，你可以用这个邮箱在电脑上登录商家后台，管理代金券和帖子。</text>
+  </view>
+
+  <view class="card form-card">
+    <view class="form-title">
+      <text>{{currentEmail ? '更换后台登录账号' : '设置后台登录账号'}}</text>
+    </view>
+
+    <view class="field">
+      <text class="field-label">邮箱</text>
+      <input
+        class="field-input"
+        value="{{email}}"
+        placeholder="用于接收验证码的邮箱"
+        placeholder-class="input-placeholder"
+        type="text"
+        bindinput="onEmailInput"
+      />
+    </view>
+
+    <view class="field code-field">
+      <text class="field-label">验证码</text>
+      <input
+        class="field-input"
+        value="{{code}}"
+        placeholder="6 位验证码"
+        placeholder-class="input-placeholder"
+        type="number"
+        maxlength="6"
+        bindinput="onCodeInput"
+      />
+      <view class="code-btn {{countdown > 0 || sending ? 'disabled' : ''}}" bindtap="onSendCode">
+        <text>{{countdown > 0 ? countdown + 's' : (sending ? '发送中' : '获取验证码')}}</text>
+      </view>
+    </view>
+
+    <view class="field">
+      <text class="field-label">密码</text>
+      <input
+        class="field-input"
+        value="{{password}}"
+        placeholder="至少 8 位，含字母和数字"
+        placeholder-class="input-placeholder"
+        password
+        bindinput="onPasswordInput"
+      />
+    </view>
+
+    <view class="field">
+      <text class="field-label">确认密码</text>
+      <input
+        class="field-input"
+        value="{{password2}}"
+        placeholder="再输一次"
+        placeholder-class="input-placeholder"
+        password
+        bindinput="onPassword2Input"
+      />
+    </view>
+  </view>
+
+  <view wx:if="{{loaded && !canLoginMerchant}}" class="warn-box">
+    <image class="ic-sm" src="/assets/icons/guide.png" mode="aspectFit" />
+    <text class="warn-text">你当前不是商家账号，设置后也无法登录商家后台。如需开通，请联系平台管理员。</text>
+  </view>
+
+  <view class="submit-area">
+    <view class="submit-btn {{submitting ? 'disabled' : ''}}" bindtap="onSubmit">
+      <text>{{submitting ? '设置中...' : '保存'}}</text>
+    </view>
+  </view>
+
+  <view class="foot-tip">
+    <text>商家后台地址：bwkk.zhaguzhagu.com/merchant</text>
+  </view>
+</view>

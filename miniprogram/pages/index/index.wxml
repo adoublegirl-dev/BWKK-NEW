@@ -1,79 +1,45 @@
-<view class="page-index">
-  <!-- 搜索栏 -->
-  <view class="search-bar">
-    <view class="search-input" bindtap="onSearch">
-      <text wx:if="{{keyword}}" class="search-keyword">{{keyword}}</text>
-      <text wx:else class="text-placeholder">搜索需求...</text>
-    </view>
-    <view class="city-tag" bindtap="onChooseCity">
-      <text class="city-text">📍 {{city}}</text>
-      <text class="city-refresh">↻</text>
-    </view>
+<view class="square">
+  <view class="mast" style="padding-top:{{navTop}}px;padding-right:{{navRight}}px;height:{{navTop+navHeight}}px">
+    <image class="logo" src="/assets/look.png"/>帮我看看
+    <view class="help" bindtap="openGuide" aria-role="button"><image class="glyph" src="/assets/icons/guide.png"/>指南</view>
   </view>
-
-  <!-- 商家轮播 -->
-  <swiper
-    wx:if="{{ads.length}}"
-    class="ad-swiper"
-    indicator-dots="{{ads.length > 1}}"
-    indicator-color="rgba(255,255,255,0.45)"
-    indicator-active-color="#FFFFFF"
-    autoplay="{{ads.length > 1}}"
-    interval="4000"
-    circular
-  >
-    <swiper-item wx:for="{{ads}}" wx:key="id">
-      <view class="ad-item" data-index="{{index}}" bindtap="onAdTap">
-        <image wx:if="{{item.cover}}" class="ad-img" src="{{item.cover}}" mode="aspectFill" />
-        <view wx:else class="ad-img ad-placeholder"></view>
-        <view class="ad-title-wrap"><text class="ad-title">{{item.title || '商家推广'}}</text></view>
-      </view>
-    </swiper-item>
-  </swiper>
-
-  <!-- 筛选标签 -->
-  <view class="filter-tabs">
-    <view class="tab {{currentSort === 'latest' ? 'active' : ''}}" bindtap="onSortChange" data-sort="latest">最新</view>
-    <view class="tab {{currentSort === 'reward' ? 'active' : ''}}" bindtap="onSortChange" data-sort="reward">赏金最高</view>
-    <view class="tab {{currentSort === 'nearest' ? 'active' : ''}}" bindtap="onSortChange" data-sort="nearest">离我最近</view>
+  <view class="promo" wx:if="{{ads.length}}">
+    <swiper class="banner" current="{{slide}}" bindchange="onSlide" autoplay="{{ads.length>1 && !guide}}" circular="{{ads.length>1}}" interval="5000">
+      <swiper-item wx:for="{{ads}}" wx:key="id"><image src="{{item.cover}}" mode="aspectFill" data-id="{{item.id}}" binderror="onAdError" bindtap="onAdTap"/></swiper-item>
+    </swiper>
+    <view class="caption" data-id="{{ads[slide].id}}" bindtap="onAdTap"><text class="flag">推广</text><text class="line">{{ads[slide].title || '商家推荐'}}</text><text wx:if="{{ads.length>1}}">{{slide+1}} / {{ads.length}}</text><image class="glyph" src="/assets/icons/arrow.png"/></view>
   </view>
-
-  <!-- 帖子列表 -->
-  <view class="post-list" wx:if="{{postList.length > 0}}">
-    <view class="post-card card" wx:for="{{postList}}" wx:key="id" bindtap="onGoDetail" data-id="{{item.id}}">
-      <view class="post-header">
-        <text class="post-title text-bold">{{item.title || '帮我看看'}}</text>
-        <view class="reward-tag">
-          <text wx:if="{{urgentMap[item.id]}}" class="urgent-tag">加急</text>
-          <text class="reward-icon">💰</text>
-          <text class="reward-amount text-primary">{{item.rewardAmount || 0}}积分</text>
-        </view>
-      </view>
-      <text class="post-desc text-secondary text-ellipsis-2">{{item.description}}</text>
-      <view class="post-footer">
-        <view class="post-meta" wx:if="{{item.distance || item.locationName}}">
-          <text class="text-placeholder">📍 {{item.distance ? item.distance + ' · ' : ''}}{{item.locationName || ''}}</text>
-        </view>
-        <view class="post-info">
-          <text class="countdown text-warning" wx:if="{{countdownMap[item.id]}}">⏰ {{countdownMap[item.id]}}</text>
-          <text class="order-count">👥 {{item.orderCount || 0}}人接单</text>
-        </view>
-      </view>
-    </view>
+  <view wx:else class="scene"><image mode="aspectFill" src="/assets/riverside.png"/><view class="haze"></view><view class="slogan">出发前，<view>先问问<text>。</text></view></view><view class="subtitle">让路过的人，捎来答案。</view></view>
+  <view class="find {{ads.length?'standalone':''}}">
+    <image class="glyph" src="/assets/icons/search.png"/>
+    <input placeholder="搜地点、标题或需求" confirm-type="search" value="{{draft}}" bindinput="onInput" bindconfirm="search" maxlength="80"/>
+    <view wx:if="{{draft}}" class="clear" bindtap="clearSearch" aria-label="清空搜索"><image class="glyph" src="/assets/icons/close.png"/></view>
+    <button bindtap="search">搜索</button>
   </view>
-
-  <!-- 加载状态 -->
-  <view class="loading-wrap" wx:if="{{loading}}">
-    <view class="native-loading"><text>加载中...</text></view>
+  <view class="hint" wx:if="{{hint}}" bindtap="openGuide"><image class="glyph" src="/assets/icons/compass.png"/><text>第一次来？看看怎么发帖和接单</text><image class="glyph" src="/assets/icons/arrow.png"/><view class="clear" catchtap="dismiss"><image class="glyph" src="/assets/icons/close.png"/></view></view>
+  <view class="filters">
+    <view class="tab {{channel==='all'?'on':''}}" data-id="all" bindtap="changeChannel">全部需求</view>
+    <view class="tab {{channel==='merchant'?'on':''}}" data-id="merchant" bindtap="changeChannel">商家任务</view>
+    <view class="sorts"><view wx:for="{{sorts}}" wx:key="id" class="{{sort===item.id?'picked':''}}" data-id="{{item.id}}" bindtap="changeSort">{{item.label}}</view></view>
   </view>
-
-  <!-- 空状态 -->
-  <view class="empty-state" wx:if="{{!loading && postList.length === 0}}">
-    <view class="native-empty"><text class="native-empty-text">暂无帖子，快来发布第一个需求吧</text></view>
+  <view class="location" bindtap="choosePoint"><image class="glyph" src="/assets/icons/pin.png"/><text class="line">{{locating?'正在定位…':point?point.name:'选个地点，看看附近的需求'}}</text><image class="glyph" src="/assets/icons/right.png"/></view>
+  <view class="post" wx:for="{{posts}}" wx:key="id" data-id="{{item.id}}" bindtap="detail" hover-class="touch">
+    <view class="author"><image class="avatar" src="{{item.avatar}}" mode="aspectFill"/><text class="line">{{item.user.nickname || '附近用户'}}</text><text wx:if="{{item.mine}}" class="flag">我</text><text wx:if="{{item.postType==='merchant'}}" class="flag">商家</text><text class="time">{{item.time}}</text><text class="reward">{{item.rewardType==='voucher'?'代金券':item.rewardAmount+' 积分'}}</text></view>
+    <view class="subject"><text wx:if="{{urgentIds[item.id]}}" class="urgent">加急</text>{{item.title || '帮我看看'}}</view>
+    <view wx:if="{{item.description!==item.title}}" class="description text-ellipsis-2">{{item.description}}</view>
+    <view class="meta"><image class="glyph" src="/assets/icons/pin.png"/><text class="line">{{item.locationName || '地点见详情'}}</text><text wx:if="{{item.distance}}">{{item.distance}}</text><image class="glyph" src="/assets/icons/eye.png"/>{{item.viewCount || 0}}<text class="count">{{item.status==='expired'?'已截止':item.orderCount?item.orderCount+' 人接单':'待接单'}}</text></view>
   </view>
-
-  <!-- 悬浮发布按钮 -->
-  <view class="fab" bindtap="onGoCreate">
-    <text class="fab-icon">+</text>
+  <view wx:if="{{loading}}" class="native-loading">正在加载</view>
+  <view wx:elif="{{failed}}" class="blank" bindtap="retry">加载失败，点此重试</view>
+  <view wx:elif="{{!posts.length}}" class="blank"><image src="/assets/waiting.png" mode="aspectFit"/><view>{{keyword?'没有找到相关需求':channel==='merchant'?'暂时没有商家任务':'这里还没有新需求'}}</view>
+    <button wx:if="{{keyword}}" bindtap="clearSearch">清空搜索</button><button wx:elif="{{channel==='merchant'}}" bindtap="changeChannel" data-id="all">查看全部</button><button wx:else bindtap="start">发布需求</button>
+  </view>
+  <view wx:elif="{{!more}}" class="end">已经到底了</view>
+</view>
+<view wx:if="{{guide}}" class="shade" catchtouchmove="noop" bindtap="closeGuide">
+  <view class="guide" catchtap="noop"><view class="guide-scene"><image src="/assets/look.png"/><view bindtap="closeGuide" class="clear"><image class="glyph" src="/assets/icons/close.png"/></view></view>
+    <view class="switch"><view class="{{!helping?'picked':''}}" data-tab="ask" bindtap="guideTab">我想请人看</view><view class="{{helping?'picked':''}}" data-tab="help" bindtap="guideTab">我能顺路看</view></view>
+    <scroll-view scroll-y class="steps"><view class="step" wx:for="{{helping?helpSteps:askSteps}}" wx:key="icon"><image class="glyph" src="/assets/icons/{{item.icon}}.png"/><view><text>{{item.label}}</text>{{item.description}}</view></view></scroll-view>
+    <view class="notice">只拍公共场景，避开人脸、门牌和私人信息。</view><button bindtap="start">{{helping?'去广场看看':'发布一个需求'}}</button>
   </view>
 </view>

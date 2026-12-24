@@ -1,16 +1,16 @@
 <view class="page-edit">
-  <!-- 头像 -->
   <view class="avatar-card" bindtap="onChooseAvatar">
     <view class="avatar-wrap">
       <image class="avatar" src="{{avatarPreview}}" mode="aspectFill" />
       <view wx:if="{{avatarUploading}}" class="avatar-mask"><text>上传中</text></view>
+      <view class="avatar-badge">
+        <image class="ic-xs" src="/assets/icons/camera.png" mode="aspectFit" />
+      </view>
     </view>
-    <view class="avatar-hint">
-      <text class="hint-text">更换头像</text>
-    </view>
+    <text class="hint-text">{{avatarUploading ? '头像上传中...' : '点击更换头像'}}</text>
+    <text class="hint-sub">建议使用清晰的正方形图片，不超过 20MB</text>
   </view>
 
-  <!-- 表单 -->
   <view class="form-card">
     <view class="form-row">
       <text class="form-label">昵称</text>
@@ -44,7 +44,8 @@
   </view>
 
   <view class="tip">
-    <text>昵称里不能包含 &lt; &gt; " ' 等特殊符号，系统会自动过滤。</text>
+    <image class="ic-tip" src="/assets/icons/guide.png" mode="aspectFit" />
+    <text class="tip-text">昵称里不能包含 &lt; &gt; " ' 等特殊符号，系统会自动过滤。</text>
   </view>
 
   <view class="submit-area">

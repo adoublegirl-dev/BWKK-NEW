@@ -1,68 +1,119 @@
 <view class="page-merchant">
   <block wx:if="{{isMerchant}}">
-    <!-- 商家信息 -->
-    <view class="merchant-banner">
-      <text class="banner-name">{{merchantName}}</text>
-      <text wx:if="{{merchantDesc}}" class="banner-desc">{{merchantDesc}}</text>
-      <view class="banner-points">
-        <text class="points-label">可用积分</text>
-        <text class="points-num">{{availablePoints}}</text>
-      </view>
-    </view>
-
-    <!-- 快捷操作 -->
-    <view class="action-grid">
-      <view class="action-item primary" bindtap="onGoRedeem">
-        <text class="action-icon">📷</text>
-        <text class="action-text">扫码核销</text>
-      </view>
-      <view class="action-item" bindtap="onGoExchanges">
-        <text class="action-icon">📋</text>
-        <text class="action-text">我的兑换</text>
-      </view>
-      <view class="action-item" bindtap="onGoVouchers">
-        <text class="action-icon">🎫</text>
-        <text class="action-text">我的代金券</text>
-      </view>
-    </view>
-
-    <!-- 代金券批次 -->
-    <view class="section">
-      <text class="section-title">我的代金券批次</text>
-      <view class="batch-card" wx:for="{{batches}}" wx:key="id">
-        <view class="batch-head">
-          <text class="batch-name">{{item.name}}</text>
-          <text class="batch-status {{item.active ? 'active' : ''}}">{{item.statusText}}</text>
+    <view class="banner">
+      <image class="banner-bg" src="/assets/riverside.png" mode="aspectFill" />
+      <view class="banner-veil"></view>
+      <view class="banner-body">
+        <view class="banner-head">
+          <view class="banner-logo">
+            <image class="ic-lg" src="/assets/icons/store.png" mode="aspectFit" />
+          </view>
+          <view class="banner-text">
+            <text class="banner-name">{{merchantName}}</text>
+            <text wx:if="{{merchantDesc}}" class="banner-desc">{{merchantDesc}}</text>
+          </view>
         </view>
-        <view class="batch-meta">
-          <text class="meta-item">面值 {{item.faceValue}} 积分</text>
-          <text class="meta-item">已发 {{item.distributedQty}}/{{item.totalQuantity}}</text>
-          <text class="meta-item">剩余 {{item.remainingQty}}</text>
+        <view class="banner-points">
+          <view class="points-main">
+            <text class="points-label">可用积分</text>
+            <text class="points-num">{{availablePoints}}</text>
+          </view>
+          <view class="points-account" bindtap="onGoAccount">
+            <image class="ic-sm" src="/assets/icons/edit.png" mode="aspectFit" />
+            <text>后台登录</text>
+            <image class="ic-arrow light" src="/assets/icons/right.png" mode="aspectFit" />
+          </view>
         </view>
       </view>
-      <view wx:if="{{!loading && batches.length === 0}}" class="empty-hint">
-        <text>暂无代金券批次</text>
-      </view>
     </view>
 
-    <!-- 近期核销 -->
-    <view class="section">
-      <text class="section-title">近期核销</text>
-      <view class="history-item" wx:for="{{history}}" wx:key="id">
-        <text class="history-code">{{item.maskedCode}}</text>
-        <text class="history-time">{{item.timeText}}</text>
+    <view class="sheet">
+      <view class="action-grid">
+        <view class="action-item primary" bindtap="onGoRedeem">
+          <view class="action-badge light-badge">
+            <image class="ic-lg" src="/assets/icons/camera.png" mode="aspectFit" />
+          </view>
+          <text class="action-title">扫码核销</text>
+          <text class="action-sub">扫描顾客兑换码</text>
+        </view>
+        <view class="action-item" bindtap="onGoVouchers">
+          <view class="action-badge">
+            <image class="ic-lg" src="/assets/icons/ticket.png" mode="aspectFit" />
+          </view>
+          <text class="action-title dark">我的代金券</text>
+          <text class="action-sub">查看已领取券</text>
+        </view>
+        <view class="action-item" bindtap="onGoExchanges">
+          <view class="action-badge">
+            <image class="ic-lg" src="/assets/icons/bag.png" mode="aspectFit" />
+          </view>
+          <text class="action-title dark">我的兑换</text>
+          <text class="action-sub">兑换记录</text>
+        </view>
       </view>
-      <view wx:if="{{!loading && history.length === 0}}" class="empty-hint">
-        <text>还没有核销记录</text>
+
+      <view class="section-head">
+        <text class="section-title">代金券批次</text>
+        <text class="section-count">{{batches.length}} 个</text>
+      </view>
+      <scroll-view class="list-wrap" scroll-y style="max-height:500rpx">
+        <view class="batch-card" wx:for="{{batches}}" wx:key="id">
+          <view class="batch-head">
+            <text class="batch-name">{{item.name}}</text>
+            <text class="batch-status {{item.active ? 'active' : ''}}">{{item.statusText}}</text>
+          </view>
+          <view class="batch-meta">
+            <view class="meta-cell">
+              <text class="meta-value">{{item.faceValue}}</text>
+              <text class="meta-label">面值积分</text>
+            </view>
+            <view class="meta-cell">
+              <text class="meta-value">{{item.distributedQty}}/{{item.totalQuantity}}</text>
+              <text class="meta-label">已发 / 总量</text>
+            </view>
+            <view class="meta-cell">
+              <text class="meta-value accent">{{item.remainingQty}}</text>
+              <text class="meta-label">剩余</text>
+            </view>
+          </view>
+        </view>
+        <view wx:if="{{!loading && batches.length === 0}}" class="empty-box">
+          <image class="ic-empty" src="/assets/icons/ticket.png" mode="aspectFit" />
+          <text class="empty-text">暂无代金券批次</text>
+        </view>
+        <view class="more-rows" wx:if="{{batchesMore}}" data-list="batches" bindtap="loadNext">{{batchesBusy?'加载中…':'加载更多'}}</view>
+      </scroll-view>
+
+      <view class="section-head">
+        <text class="section-title">近期核销</text>
+        <text class="section-count">{{history.length}} 条</text>
+      </view>
+      <scroll-view class="list-wrap history-wrap" wx:if="{{history.length}}" scroll-y style="max-height:420rpx">
+        <view class="history-item" wx:for="{{history}}" wx:key="id">
+          <view class="history-icon"><image class="ic-sm" src="/assets/icons/check.png" mode="aspectFit" /></view>
+          <view class="history-main">
+            <text class="history-code">{{item.maskedCode}}</text>
+            <text class="history-time">{{item.timeText}}</text>
+          </view>
+        </view>
+        <view class="more-rows" wx:if="{{historyMore}}" data-list="history" bindtap="loadNext">{{historyBusy?'加载中…':'加载更多'}}</view>
+      </scroll-view>
+      <view wx:elif="{{!loading}}" class="empty-box">
+        <image class="ic-empty" src="/assets/icons/clock.png" mode="aspectFit" />
+        <text class="empty-text">还没有核销记录</text>
       </view>
     </view>
   </block>
 
-  <view wx:elif="{{loading}}" class="native-loading"><text>加载中...</text></view>
+  <view wx:elif="{{loading}}" class="loading-state">
+    <text>正在加载商家信息...</text>
+  </view>
 
   <view wx:else class="not-merchant">
-    <text class="not-merchant-icon">🔒</text>
+    <view class="not-merchant-badge">
+      <image class="ic-xl" src="/assets/icons/store.png" mode="aspectFit" />
+    </view>
     <text class="not-merchant-title">这里仅限商家使用</text>
-    <text class="not-merchant-desc">你的账号还不是商家，请联系平台开通</text>
+    <text class="not-merchant-desc">你的账号还不是商家，请联系平台开通后再进入商家中心。</text>
   </view>
 </view>

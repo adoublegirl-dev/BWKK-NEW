@@ -1,8 +1,9 @@
 <view class="page-create">
+  <view class="section-head">想请人看什么？</view>
   <view class="card">
     <view class="label-row">
       <text class="label text-bold">标题</text>
-      <text class="text-placeholder" style="font-size:22rpx">选填，不填则显示“帮我看看”</text>
+      <text class="text-placeholder" style="font-size:22rpx">选填，留空会从描述中提取</text>
     </view>
     <input
       class="native-input"
@@ -24,14 +25,14 @@
 
   <view class="card">
     <text class="label text-bold">需求描述</text>
-    <textarea class="native-textarea" value="{{description}}" bindinput="onDescInput" maxlength="200" placeholder="请描述你需要帮忙看什么..." auto-height />
+    <textarea class="native-textarea" value="{{description}}" bindinput="onDescInput" maxlength="200" placeholder="说清想确认的细节，请勿填写手机号、取件码等隐私信息。" auto-height />
     <text class="char-count text-placeholder">{{description.length}}/200</text>
   </view>
 
   <view class="card">
-    <text class="label text-bold">截止时间</text>
+    <text class="label text-bold">截止时间</text><text class="text-placeholder">10 分钟至 7 天内</text>
     <view class="time-row">
-      <picker mode="date" value="{{deadlineDate}}" start="{{today}}" bindchange="onDateChange">
+      <picker mode="date" value="{{deadlineDate}}" start="{{today}}" end="{{lastDate}}" bindchange="onDateChange">
         <text class="time-value">{{deadlineDate || '选择日期'}}</text>
       </picker>
       <picker mode="time" value="{{deadlineTime}}" bindchange="onTimeChange">
@@ -45,17 +46,17 @@
       <text class="label text-bold">悬赏积分</text>
       <text class="text-placeholder">可用: {{availablePoints}}积分</text>
     </view>
-    <input class="native-input" type="number" value="{{reward}}" placeholder="0为免费互助" bindinput="onRewardInput" />
-    <slider min="0" max="{{availablePoints}}" value="{{reward}}" step="1" activeColor="#1677FF" bindchange="onRewardInput" />
+    <input class="native-input" type="number" value="{{reward}}" placeholder="至少 1 积分" bindinput="onRewardInput" />
+    <slider min="0" max="{{availablePoints || 1}}" disabled="{{!availablePoints}}" value="{{reward}}" step="1" activeColor="#006957" bindchange="onRewardInput" />
   </view>
 
   <view class="card">
     <text class="label text-bold">未选中补偿 ({{compensateRate}}%)</text>
     <text class="text-placeholder" style="font-size:22rpx;display:block;margin-bottom:12rpx">发单后不可修改</text>
-    <slider min="0" max="10" value="{{compensateRate}}" step="1" activeColor="#1677FF" bindchange="onCompensateChange" />
+    <slider min="0" max="10" value="{{compensateRate}}" step="1" activeColor="#006957" bindchange="onCompensateChange" />
   </view>
 
   <view class="submit-area safe-area-bottom">
-    <button class="native-btn primary block" loading="{{submitting}}" bindtap="onSubmit">发布需求</button>
+    <button class="native-btn primary block" disabled="{{submitting}}" loading="{{submitting}}" bindtap="onSubmit">发布需求</button>
   </view>
 </view>

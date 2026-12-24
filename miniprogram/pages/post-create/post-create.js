@@ -10,7 +10,7 @@ Page({
     location: null,
     locationName: '',
     reward: 0,
-    availablePoints: 100,
+    availablePoints: 0, balanceReady:false, today:'', lastDate:'',
     compensateRate: 0,
     deadlineDate: '',
     deadlineTime: '18:00',
@@ -20,13 +20,14 @@ Page({
   onLoad() {
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    this.setData({ deadlineDate: tomorrow.toISOString().split('T')[0] });
+    const day = d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+    this.setData({today:day(new Date()),deadlineDate:day(tomorrow),lastDate:day(new Date(Date.now()+7*86400000))});
     this.loadBalance();
   },
 
   loadBalance() {
     paymentApi.getBalance().then((res) => {
-      this.setData({ availablePoints: res.data?.availablePoints || 100 });
+      this.setData({ availablePoints: Math.max(0,Number(res.data.availablePoints)||0), balanceReady:true });
     }).catch(() => {});
   },
 
@@ -55,20 +56,23 @@ Page({
     if (!deadlineDate || !deadlineTime) return wx.showToast({ title: '请选择截止时间', icon: 'none' });
 
     const deadline = new Date(`${deadlineDate}T${deadlineTime}:00`);
-    if (deadline <= new Date()) return wx.showToast({ title: '截止时间需在当前之后', icon: 'none' });
+    if (this.data.submitting || this.confirming) return;
+    const span=deadline.getTime()-Date.now();
+    if(!Number.isFinite(span) || span<600000 || span>7*86400000)return wx.showToast({title:'截止时间须在10分钟至7天内',icon:'none'});
+    if(!this.data.balanceReady){this.loadBalance();return wx.showToast({title:'正在刷新余额，请稍后再试',icon:'none'});}
+    if(!reward || reward<1 || reward>this.data.availablePoints)return wx.showToast({title:'请设置可用范围内的悬赏积分',icon:'none'});
 
-    if (reward > 0) {
+    this.confirming=true;
       wx.showModal({
-        title: '确认发布',
+        title: '确认发布',confirmColor:'#006957',complete:()=>{this.confirming=false;},
         content: `将冻结 ${reward} 积分作为悬赏，确认发布？`,
         success: (r) => { if (r.confirm) this._doCreate({ description, location, locationName: this.data.locationName, reward, deadline: deadline.toISOString(), compensateRate }); }
       });
-    } else {
-      this._doCreate({ description, location, locationName: this.data.locationName, reward: 0, deadline: deadline.toISOString(), compensateRate: 0 });
-    }
+
   },
 
   _doCreate(data) {
+    if(this.data.submitting)return;
     this.setData({ submitting: true });
     // 字段映射：前端字段 → 后端字段
     const payload = {

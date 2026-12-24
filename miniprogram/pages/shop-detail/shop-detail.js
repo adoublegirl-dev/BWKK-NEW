@@ -18,6 +18,7 @@ Page({
   onLoad(options) {
     this.productId = options.id;
     if (!this.productId) {
+      this.setData({ loading: false });
       wx.showToast({ title: '商品不存在', icon: 'none' });
       return;
     }
@@ -67,9 +68,11 @@ Page({
     paymentApi.getBalance()
       .then((res) => {
         const d = res.data || {};
-        const available = d.availablePoints != null
+        let available = d.availablePoints != null
           ? d.availablePoints
           : (d.totalPoints != null ? d.totalPoints - (d.frozenPoints || 0) : 0);
+        available = Number(available) || 0;
+        if (available < 0) available = 0;
         this.setData({ availablePoints: available });
         this.updateExchangeState();
       })
@@ -105,21 +108,30 @@ Page({
 
   onExchange() {
     const p = this.data.product;
-    if (!p || !this.data.canExchange || this.data.exchanging) return;
+    // 连点防重：已有弹窗或兑换进行中直接忽略
+    if (!p || !this.data.canExchange || this.data.exchanging || this.modalShowing) return;
+    this.modalShowing = true;
 
     wx.showModal({
       title: '确认兑换',
       content: `确定消耗 ${p.pointsPrice} 积分兑换「${p.name}」吗？`,
       confirmText: '确认兑换',
-      confirmColor: '#1677FF',
+      confirmColor: '#006957',
       success: (res) => {
+        this.modalShowing = false;
         if (!res.confirm) return;
         this.doExchange();
+      },
+      fail: () => {
+        this.modalShowing = false;
       },
     });
   },
 
   doExchange() {
+    // 同步锁：防止连续点击重复发起兑换
+    if (this.exchanging || !this.data.canExchange) return;
+    this.exchanging = true;
     this.setData({ exchanging: true });
     wx.showLoading({ title: '兑换中...', mask: true });
 
@@ -135,10 +147,13 @@ Page({
       })
       .catch((err) => {
         wx.hideLoading();
-        // request.js 已经弹过 toast，这里只兜底
+        // request.js 已经弹过错误提示；这里刷新余额与商品状态，避免页面停留在过期的可兑换状态
+        this.loadBalance();
+        this.loadProduct();
         if (err && err.message === '未登录') return;
       })
       .then(() => {
+        this.exchanging = false;
         this.setData({ exchanging: false });
       });
   },

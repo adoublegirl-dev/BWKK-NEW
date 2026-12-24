@@ -1,31 +1,39 @@
 <view class="page-credit">
-  <view class="card credit-overview">
-    <view class="credit-item" bindtap="onTabChange" data-value="poster">
-      <text class="credit-label">发单信用分</text>
-      <text class="credit-value {{posterCredit >= 80 ? 'text-success' : 'text-danger'}}">{{posterCredit}}</text>
-    </view>
-    <view class="credit-divider"></view>
-    <view class="credit-item" bindtap="onTabChange" data-value="doer">
-      <text class="credit-label">接单信用分</text>
-      <text class="credit-value {{doerCredit >= 80 ? 'text-success' : 'text-danger'}}">{{doerCredit}}</text>
+  <view class="scores">
+    <view
+      wx:for="{{tabs}}"
+      wx:key="key"
+      class="score-card {{activeTab === item.key ? 'active' : ''}}"
+      data-tab="{{item.key}}"
+      bindtap="onTabChange"
+    >
+      <text class="score-label">{{item.label}}</text>
+      <text class="score-value">{{item.key === 'poster' ? posterCredit : doerCredit}}</text>
+      <text class="score-hint">{{item.key === 'poster' ? '发布需求时的信用' : '接单履约时的信用'}}</text>
     </view>
   </view>
 
-  <!-- 信用记录列表 -->
-  <view class="credit-list" wx:if="{{records.length > 0}}">
-    <view class="credit-record-item" wx:for="{{records}}" wx:key="id">
+  <view class="section-title">
+    <text>{{activeTab === 'poster' ? '发单信用变动' : '接单信用变动'}}</text>
+  </view>
+
+  <view class="card record-card" wx:if="{{records.length > 0}}">
+    <view class="record-item" wx:for="{{records}}" wx:key="id">
+      <view class="record-dot {{item.changeClass}}"></view>
       <view class="record-left">
-        <text class="record-type">{{item.type === 'poster' ? '📋 发单信用' : item.type === 'doer' ? '📋 接单信用' : '📋 ' + (item.type || '记录')}}</text>
-        <text class="record-reason text-secondary">{{item.reason || '-'}}</text>
-        <text class="record-time text-placeholder">{{item.createdAt}}</text>
+        <text class="record-reason">{{item.reasonText}}</text>
+        <text class="record-time">{{item.typeLabel}}{{item.timeText ? ' · ' + item.timeText : ''}}</text>
       </view>
       <view class="record-right">
-        <text class="record-score {{item.change > 0 ? 'text-success' : 'text-danger'}}">{{item.change > 0 ? '+' : ''}}{{item.change}}</text>
-        <text class="record-after text-placeholder">剩余 {{item.afterScore}}</text>
+        <text class="record-score {{item.changeClass}}">{{item.changeText}}</text>
+        <text class="record-after">{{item.afterText}}</text>
       </view>
     </view>
   </view>
 
-  <view class="native-loading" wx:elif="{{loading}}"><text>加载中...</text></view>
-  <view class="native-empty" wx:else><text class="native-empty-text">暂无信用记录</text></view>
+  <view class="state-loading" wx:if="{{loading}}"><text>加载中...</text></view>
+  <view class="state-empty" wx:elif="{{initialized && records.length === 0}}">
+    <image class="state-empty-img" src="/assets/waiting.png" mode="aspectFit" />
+    <text class="state-empty-text">暂无信用变化</text>
+  </view>
 </view>

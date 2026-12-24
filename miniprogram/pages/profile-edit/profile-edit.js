@@ -80,7 +80,9 @@ Page({
       })
       .catch((err) => {
         wx.hideLoading();
-        wx.showToast({ title: (err && err.message) || '头像上传失败', icon: 'none' });
+        setTimeout(() => {
+          wx.showToast({ title: (err && err.message) || '头像上传失败', icon: 'none', duration: 2500 });
+        }, 120);
       })
       .then(() => {
         this.setData({ avatarUploading: false });

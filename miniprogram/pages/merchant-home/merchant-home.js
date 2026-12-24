@@ -1,3 +1,4 @@
+const merchantList = require('../../utils/merchant-list');
 const merchantApi = require('../../services/merchant');
 const userApi = require('../../services/user');
 const paymentApi = require('../../services/payment');
@@ -9,6 +10,7 @@ const BATCH_STATUS = {
 };
 
 Page({
+  loadNext:merchantList.loadNext,
   data: {
     isMerchant: false,
     merchantName: '',
@@ -30,7 +32,7 @@ Page({
 
   maskCode(code) {
     if (!code || code.length < 8) return code || '';
-    return code.substring(0, 4) + '****' + code.substring(code.length - 4);
+    return merchantList.mask(code);
   },
 
   formatTime(v) {
@@ -80,8 +82,8 @@ Page({
 
           this.setData({
             availablePoints: bal.availablePoints != null ? bal.availablePoints : (bal.totalPoints || 0),
-            batches,
-            history,
+            batches, batchesMore:rawBatches.length===20,
+            history, historyMore:rawHistory.length===10,
             loading: false,
           });
         });
@@ -101,5 +103,9 @@ Page({
 
   onGoVouchers() {
     wx.navigateTo({ url: '/pages/my-vouchers/my-vouchers' });
+  },
+
+  onGoAccount() {
+    wx.navigateTo({ url: '/pages/merchant-account/merchant-account' });
   },
 });

@@ -96,6 +96,10 @@ Page({
       .catch(() => this.setData({ loading: false }));
   },
 
+  onGoVouchers() {
+    wx.navigateTo({ url: '/pages/my-vouchers/my-vouchers' });
+  },
+
   onGoShop() {
     wx.switchTab({ url: '/pages/shop/shop' });
   },

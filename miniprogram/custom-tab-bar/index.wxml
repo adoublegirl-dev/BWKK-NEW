@@ -1,0 +1,3 @@
+<view class="dock"><view class="item {{item.key===selected || item.key==='create' ? 'on':''}}" wx:for="{{items}}" wx:key="key" data-i="{{index}}" bindtap="go" hover-class="touch" aria-role="button" aria-label="{{item.name}}">
+  <view class="icon {{item.key==='create'?'create':''}}"><image src="/assets/tab/{{item.key}}{{item.key===selected?'-active':''}}.png" mode="aspectFit"/></view><text>{{item.name}}</text>
+</view></view>

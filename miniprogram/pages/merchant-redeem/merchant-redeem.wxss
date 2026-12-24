@@ -1,291 +1,391 @@
 .page-redeem {
   min-height: 100vh;
-  background-color: #F5F5F5;
-  padding: 24rpx 24rpx 60rpx;
+  background-color: #F5F7F4;
+  color: #163730;
+  padding: 24rpx 24rpx 64rpx;
 }
 
-/* ========== 扫码区 ========== */
+/* 图标 */
+.ic-xs {
+  width: 24rpx;
+  height: 24rpx;
+}
+.ic-sm {
+  width: 30rpx;
+  height: 30rpx;
+}
+.ic-lg {
+  width: 44rpx;
+  height: 44rpx;
+}
+.ic-xl {
+  width: 76rpx;
+  height: 76rpx;
+}
+.ic-empty {
+  width: 56rpx;
+  height: 56rpx;
+  opacity: 0.7;
+}
+
+/* 模式切换 */
+.mode-card {
+  display: flex;
+  padding: 8rpx;
+  background-color: #E8EEE9;
+  border-radius: 28rpx;
+}
+.mode-item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 76rpx;
+  border-radius: 22rpx;
+  font-size: 27rpx;
+  color: #61766f;
+}
+.mode-item .ic-sm {
+  margin-right: 8rpx;
+  opacity: 0.75;
+}
+.mode-item.active {
+  background-color: #FFFFFF;
+  color: #163730;
+  font-weight: 600;
+  box-shadow: 0 4rpx 14rpx rgba(22, 55, 48, 0.08);
+}
+
+/* 卡片 */
+.card {
+  margin-top: 24rpx;
+  padding: 36rpx 32rpx;
+  background-color: #FFFFFF;
+  border-radius: 32rpx;
+  box-shadow: 0 8rpx 28rpx rgba(22, 55, 48, 0.06);
+}
+
+/* 扫码卡 */
 .scan-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 48rpx 32rpx 40rpx;
-  background: linear-gradient(135deg, #1677FF 0%, #4C6EF5 100%);
-  border-radius: 20rpx;
-  color: #FFFFFF;
+  padding: 52rpx 36rpx 40rpx;
 }
-
-.scan-icon {
-  font-size: 72rpx;
-  opacity: 0.9;
-}
-
-.scan-title {
-  font-size: 36rpx;
-  font-weight: 600;
-  margin-top: 16rpx;
-}
-
-.scan-desc {
-  font-size: 24rpx;
-  opacity: 0.85;
-  margin-top: 8rpx;
-}
-
-.scan-btn {
-  margin-top: 32rpx;
-  padding: 20rpx 64rpx;
-  border-radius: 44rpx;
-  background-color: #FFFFFF;
-  color: #1677FF;
-  font-size: 30rpx;
-  font-weight: 600;
-}
-
-/* ========== 手动输入 ========== */
-.manual-card {
-  margin-top: 24rpx;
-  padding: 24rpx;
-  background-color: #FFFFFF;
-  border-radius: 16rpx;
-}
-
-.manual-title {
-  display: block;
-  font-size: 24rpx;
-  color: #8C8C8C;
-  margin-bottom: 16rpx;
-}
-
-.manual-row {
-  display: flex;
-  align-items: center;
-}
-
-.code-input {
-  flex: 1;
-  height: 84rpx;
-  padding: 0 24rpx;
-  background-color: #F7F8FA;
-  border-radius: 12rpx;
-  font-size: 32rpx;
-  letter-spacing: 4rpx;
-  color: #262626;
-}
-
-.input-placeholder {
-  color: #BFBFBF;
-  font-size: 28rpx;
-  letter-spacing: 0;
-}
-
-.query-btn {
-  flex-shrink: 0;
-  margin-left: 16rpx;
-  padding: 0 36rpx;
-  height: 84rpx;
+.scan-badge {
+  width: 144rpx;
+  height: 144rpx;
+  border-radius: 48rpx;
+  background-color: #E7F0EC;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12rpx;
-  background-color: #1677FF;
+}
+.scan-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #163730;
+  margin-top: 28rpx;
+}
+.scan-desc {
+  font-size: 24rpx;
+  color: #61766f;
+  margin-top: 10rpx;
+  text-align: center;
+  line-height: 1.6;
+}
+.primary-btn {
+  width: 100%;
+  height: 92rpx;
+  margin-top: 36rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 28rpx;
+  background-color: #006957;
+  color: #FFFFFF;
+  font-size: 30rpx;
+  font-weight: 600;
+  letter-spacing: 1rpx;
+  box-shadow: 0 10rpx 24rpx rgba(0, 105, 87, 0.22);
+}
+.primary-btn.disabled {
+  background-color: #8FB3AA;
+  box-shadow: none;
+}
+.text-link {
+  margin-top: 22rpx;
+  font-size: 24rpx;
+  color: #006957;
+}
+
+/* 手动输入 */
+.manual-card {
+  padding-bottom: 30rpx;
+}
+.manual-head {
+  display: flex;
+  align-items: center;
+}
+.manual-title {
+  margin-left: 10rpx;
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #163730;
+}
+.manual-row {
+  display: flex;
+  align-items: center;
+  margin-top: 22rpx;
+}
+.code-input {
+  flex: 1;
+  min-width: 0;
+  height: 88rpx;
+  padding: 0 24rpx;
+  background-color: #F1F5F2;
+  border-radius: 22rpx;
+  font-size: 32rpx;
+  letter-spacing: 4rpx;
+  color: #163730;
+  font-weight: 600;
+}
+.input-placeholder {
+  color: #9DADA7;
+  font-size: 27rpx;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+.query-btn {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+  padding: 0 34rpx;
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 22rpx;
+  background-color: #006957;
   color: #FFFFFF;
   font-size: 28rpx;
+  font-weight: 500;
 }
-
 .query-btn.disabled {
-  background-color: #A8C8FF;
+  background-color: #8FB3AA;
+}
+.field-hint {
+  display: block;
+  margin-top: 16rpx;
+  font-size: 22rpx;
+  color: #61766f;
 }
 
-/* ========== 结果卡片 ========== */
+/* 结果卡片 */
 .result-card {
-  margin-top: 24rpx;
-  padding: 24rpx;
-  background-color: #FFFFFF;
-  border-radius: 16rpx;
-  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.06);
+  padding: 30rpx 32rpx;
 }
-
 .result-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 20rpx;
-  border-bottom: 1rpx solid #F5F5F5;
+  padding-bottom: 18rpx;
+  border-bottom: 1rpx solid rgba(22, 55, 48, 0.07);
 }
-
 .result-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #262626;
+  color: #163730;
 }
-
 .result-status {
   font-size: 22rpx;
-  padding: 6rpx 16rpx;
-  border-radius: 8rpx;
+  padding: 6rpx 18rpx;
+  border-radius: 20rpx;
 }
-
 .status-unused,
 .status-assigned {
-  color: #52C41A;
-  background-color: #F6FFED;
+  color: #006957;
+  background-color: #E7F0EC;
 }
-
 .status-redeemed {
-  color: #F5222D;
-  background-color: #FFF2F0;
+  color: #a45312;
+  background-color: rgba(164, 83, 18, 0.1);
 }
-
 .status-expired {
-  color: #8C8C8C;
-  background-color: #F5F5F5;
+  color: #61766f;
+  background-color: #EEF2EF;
 }
-
 .result-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20rpx 0;
-  border-bottom: 1rpx solid #FAFAFA;
+  padding: 22rpx 0;
+  border-bottom: 1rpx solid rgba(22, 55, 48, 0.05);
 }
-
 .result-row:last-of-type {
   border-bottom: none;
 }
-
 .row-label {
   font-size: 26rpx;
-  color: #8C8C8C;
+  color: #61766f;
 }
-
 .row-value {
   font-size: 28rpx;
-  color: #262626;
+  color: #163730;
+  text-align: right;
+  margin-left: 24rpx;
 }
-
 .code-value {
   letter-spacing: 2rpx;
   font-weight: 600;
 }
-
 .face-value {
-  color: #FF6034;
+  color: #a45312;
   font-weight: 600;
 }
 
-/* ========== 核销按钮 ========== */
+/* 核销与确认 */
 .redeem-btn {
-  margin-top: 24rpx;
+  margin-top: 26rpx;
   height: 92rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 46rpx;
-  background-color: #F5222D;
+  border-radius: 28rpx;
+  background-color: #a45312;
   color: #FFFFFF;
-  font-size: 32rpx;
+  font-size: 30rpx;
   font-weight: 600;
+  letter-spacing: 1rpx;
 }
-
 .redeem-btn.disabled {
-  background-color: #FFA39E;
+  background-color: #C9A17B;
 }
-
-.blocked-tip {
-  margin-top: 24rpx;
-  padding: 24rpx;
-  background-color: #FFFBE6;
-  border-radius: 12rpx;
+.redeem-note {
+  display: block;
+  margin-top: 14rpx;
   text-align: center;
-  font-size: 26rpx;
-  color: #AD6800;
+  font-size: 22rpx;
+  color: #61766f;
 }
-
-/* ========== 核销成功 ========== */
+.blocked-tip {
+  margin-top: 26rpx;
+  padding: 24rpx;
+  background-color: rgba(164, 83, 18, 0.08);
+  border-radius: 22rpx;
+  text-align: center;
+  font-size: 25rpx;
+  color: #a45312;
+}
 .redeemed-box {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 32rpx 0 8rpx;
+  padding: 30rpx 0 4rpx;
 }
-
 .redeemed-icon {
-  font-size: 64rpx;
-  color: #52C41A;
-  font-weight: 700;
+  width: 104rpx;
+  height: 104rpx;
+  border-radius: 50%;
+  background-color: #E7F0EC;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-
 .redeemed-text {
   font-size: 32rpx;
   font-weight: 600;
-  color: #52C41A;
-  margin-top: 12rpx;
+  color: #006957;
+  margin-top: 16rpx;
 }
-
 .next-btn {
-  margin-top: 28rpx;
-  padding: 20rpx 56rpx;
-  border-radius: 44rpx;
-  background-color: #1677FF;
-  color: #FFFFFF;
-  font-size: 28rpx;
+  margin-top: 26rpx;
 }
-
 .reset-link {
-  margin-top: 20rpx;
+  margin-top: 22rpx;
   text-align: center;
   font-size: 24rpx;
-  color: #1677FF;
+  color: #006957;
 }
 
-/* ========== 历史 ========== */
+/* 核销记录 */
 .history-section {
-  margin-top: 32rpx;
+  margin-top: 36rpx;
 }
-
-.history-title {
-  display: block;
-  font-size: 26rpx;
-  color: #8C8C8C;
-  margin-bottom: 16rpx;
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 8rpx 16rpx;
 }
-
+.section-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #163730;
+}
+.section-count {
+  font-size: 22rpx;
+  color: #61766f;
+}
+.history-wrap {
+  background-color: #FFFFFF;
+  border-radius: 32rpx;
+  padding: 6rpx 28rpx;
+  box-shadow: 0 6rpx 22rpx rgba(22, 55, 48, 0.05);
+}
 .history-item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 22rpx 24rpx;
-  background-color: #FFFFFF;
-  border-radius: 12rpx;
-  margin-bottom: 12rpx;
+  padding: 22rpx 0;
+  border-bottom: 1rpx solid rgba(22, 55, 48, 0.07);
 }
-
+.history-item:last-child {
+  border-bottom: none;
+}
+.history-icon {
+  width: 52rpx;
+  height: 52rpx;
+  border-radius: 50%;
+  background-color: #E7F0EC;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
 .history-left {
+  flex: 1;
+  min-width: 0;
+  margin-left: 18rpx;
   display: flex;
   flex-direction: column;
 }
-
 .history-code {
   font-size: 28rpx;
-  color: #262626;
+  font-weight: 500;
+  color: #163730;
   letter-spacing: 2rpx;
 }
-
 .history-face {
   font-size: 22rpx;
-  color: #8C8C8C;
+  color: #61766f;
   margin-top: 4rpx;
 }
-
 .history-time {
+  flex-shrink: 0;
   font-size: 22rpx;
-  color: #8C8C8C;
+  color: #61766f;
+  margin-left: 12rpx;
 }
-
-.empty-hint {
-  text-align: center;
+.empty-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 56rpx 24rpx;
+  background-color: #FFFFFF;
+  border-radius: 32rpx;
+  box-shadow: 0 6rpx 22rpx rgba(22, 55, 48, 0.05);
+}
+.empty-text {
+  margin-top: 14rpx;
   font-size: 24rpx;
-  color: #BFBFBF;
-  padding: 32rpx 0;
+  color: #61766f;
 }

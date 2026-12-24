@@ -22,7 +22,7 @@ const urgentApi = {
   extend: (postId, duration) => post(`/posts/${postId}/urgent/extend`, { duration }),
 
   /** 当前所有生效中的加急帖（公开） */
-  getActivePosts: () => get('/posts/urgent/active', {}, { needAuth: false }),
+  getActivePosts: () => get('/posts/urgent/active', {}, { needAuth: false, silent:true }),
 
   URGENT_OPTIONS,
 };

@@ -1,8 +1,8 @@
 <view class="page-rotation">
   <view class="hero" bindtap="onPreview">
-    <image wx:if="{{cover}}" class="hero-img" src="{{cover}}" mode="aspectFill" />
+    <image wx:if="{{cover}}" class="hero-img" src="{{cover}}" mode="widthFix" />
     <view wx:else class="hero-img hero-placeholder">
-      <text class="placeholder-icon">🏷️</text>
+      <image src="/assets/look.png" style="width:100rpx;height:100rpx"/>
     </view>
   </view>
 

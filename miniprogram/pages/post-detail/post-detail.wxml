@@ -1,22 +1,12 @@
-<view class="page-detail" wx:if="{{!loading}}">
+<view class="page-detail" wx:if="{{!loading && post}}">
   <view class="card post-info">
-    <view class="poster-row">
-      <image class="avatar" src="{{posterAvatar}}" mode="aspectFill" />
-      <view class="poster-info">
-        <text class="text-bold">{{posterName}}</text>
-        <view class="tag tag-primary">信用 {{posterCredit}}</view>
-      </view>
-    </view>
-    <view class="divider"></view>
-    <text class="desc">{{post.description}}</text>
-    <view class="meta-list">
-      <view class="meta-item"><text class="text-placeholder">📍 {{post.locationName || post.address || '未选择'}}</text></view>
-      <view class="meta-item"><text class="text-placeholder">⏰ 截止 {{countdown}}</text></view>
-      <view class="meta-item"><text class="text-primary text-bold">💰 {{post.rewardAmount || 0}} 积分</text></view>
-    </view>
+    <view class="byline"><image class="face" src="{{posterAvatar}}" mode="aspectFill"/><text class="name">{{posterName}}</text><text class="light">信用 {{posterCredit}}</text></view>
+    <view class="headline">{{post.title || '帮我看看'}}</view>
+    <view class="copy">{{post.description}}</view>
+    <view class="place"><image src="/assets/icons/pin.png"/>{{post.locationName || post.address || '未指定地点'}}</view>
+    <view class="facts"><view><text>任务奖励</text><text class="amount">{{post.rewardType==='voucher'?'代金券':post.rewardAmount+' 积分'}}</text></view><view><text>{{deadlineText}} 截止</text>{{post.status==='active'?countdown:post.status==='completed'?'已完成':post.status==='cancelled'?'已取消':'已截止'}}</view></view>
+    <view class="light" wx:if="{{post.compensateRate}}">未选中补偿 {{post.compensateRate}}%</view>
   </view>
-
-  <!-- 加急（仅自己的帖子） -->
   <view class="card urgent-card" wx:if="{{isOwner && post.status === 'active'}}">
     <view class="urgent-head">
       <text class="urgent-title">帖子加急</text>
@@ -50,32 +40,33 @@
     </view>
   </view>
 
-  <!-- 提交内容区（发单人可见） -->
-  <view class="card" wx:if="{{isOwner && submissions.length > 0}}">
-    <text class="section-title text-bold">接单人提交 ({{submissions.length}})</text>
-    <view class="submission-item" wx:for="{{submissions}}" wx:key="id">
-      <view class="sub-header">
-        <image class="avatar-sm" src="{{item.doerAvatar || '/assets/default-avatar.png'}}" mode="aspectFill" />
-        <text class="text-bold">{{item.doerName || '接单人'}}</text>
+  <view id="replies" wx:if="{{isOwner}}">
+    <view class="reply-heading">现场回复 · {{submissions.length}}<view wx:if="{{submissions.length>1}}" bindtap="toggleCompare">{{compare?'逐条查看':'并排对比'}}</view></view>
+    <view class="card light" wx:if="{{replyFailed}}" bindtap="reloadReplies">回复加载失败，点此重试</view>
+    <view class="card light" wx:elif="{{!submissions.length}}">{{replyLoading?'加载中…':post.orderCount?'有人接单了，等待现场回复。':'暂无人接单'}}</view>
+    <view wx:else class="reports {{compare && submissions.length>1?'compare':''}}">
+      <view class="report {{item.status==='selected'?'selected':''}}" wx:for="{{submissions}}" wx:key="id">
+        <view class="byline"><image class="face" src="{{item.doerAvatar}}" mode="aspectFill"/><text class="name">{{item.doerName}}</text><text class="flag" wx:if="{{item.status==='selected'}}">已采纳</text></view>
+        <view class="light">{{item.time}}</view>
+        <view wx:if="{{item.images.length}}" class="gallery">
+          <image class="shot {{idx===0?'hero-shot':''}}" wx:for="{{item.images}}" wx:for-index="idx" wx:for-item="img" wx:key="*this" src="{{img}}" mode="aspectFill" bindtap="previewImage" data-urls="{{item.images}}" data-current="{{img}}"/>
+        </view>
+        <text class="caption" wx:if="{{item.description}}">{{item.description}}</text>
+        <button wx:if="{{post.status==='active' && item.status==='submitted' && !hasChoice}}" class="pick" disabled="{{confirming}}" data-orderid="{{item.orderId}}" bindtap="onConfirm">采纳回复</button>
       </view>
-      <text class="sub-desc text-secondary">{{item.description}}</text>
-      <view class="sub-images" wx:if="{{item.images.length > 0}}">
-        <image wx:for="{{item.images}}" wx:for-item="img" wx:key="*this" class="sub-img" src="{{img}}" mode="aspectFill" bindtap="previewImage" data-urls="{{item.images}}" data-current="{{img}}" />
-      </view>
-      <button wx:if="{{item.status !== 'selected'}}" size="mini" type="primary" data-orderid="{{item.orderId}}" bindtap="onConfirm">确认选择</button>
-      <text wx:else class="sub-selected">✓ 已选中</text>
     </view>
   </view>
-
+  <view wx:elif="{{post.orders.length}}" class="card"><view class="name">接单进展</view><view class="light">其他人的现场图文仅发帖人可见</view><view class="progress" wx:for="{{post.orders}}" wx:key="id"><text>{{item.user.nickname || '接单人'}}</text><text>{{item.status==='selected'?'已采纳':item.status==='submitted'?'已提交':item.status==='accepted'?'已接单':'已结束'}}</text></view></view>
   <!-- 底部操作栏 -->
-  <view class="bottom-bar safe-area-bottom" wx:if="{{post.status === 'active' || actionType === 'selected' || actionType === 'rejected'}}">
-    <view class="order-count text-placeholder">👥 {{post.orderCount || 0}}人接单</view>
-    <button wx:if="{{actionType === 'idle'}}" class="native-btn primary" bindtap="onAccept">接单</button>
+  <view class="bottom-bar safe-area-bottom" wx:if="{{post.status === 'active' || actionType === 'selected' || actionType === 'rejected' || actionType === 'expired'}}">
+    <view class="order-count text-placeholder">{{post.orderCount || 0}}人接单</view>
+    <button wx:if="{{actionType === 'idle'}}" class="native-btn primary" bindtap="onAccept" loading="{{accepting}}" disabled="{{accepting}}">接单</button>
     <button wx:if="{{actionType === 'accepted'}}" class="native-btn primary" bindtap="onGoSubmit">提交任务</button>
     <button wx:if="{{actionType === 'submitted'}}" class="native-btn" disabled>等待发单人确认</button>
-    <button wx:if="{{actionType === 'selected'}}" class="native-btn" disabled>✓ 已被选中</button>
+    <button wx:if="{{actionType === 'selected'}}" class="native-btn" disabled>已被采纳</button>
     <button wx:if="{{actionType === 'rejected'}}" class="native-btn" disabled>未被选中</button>
-    <button wx:if="{{actionType === 'owner'}}" class="native-btn primary" bindtap="loadSubmissions">查看提交 ({{submissions.length}})</button>
+    <button wx:if="{{actionType === 'expired'}}" class="native-btn" disabled>订单已失效</button>
+    <button wx:if="{{actionType === 'owner'}}" class="native-btn primary" bindtap="viewReplies">查看回复 ({{submissions.length}})</button>
   </view>
 </view>
 
@@ -86,7 +77,7 @@
 <view class="sheet-mask" wx:if="{{urgentSheetShow}}" bindtap="onCloseUrgentSheet"></view>
 <view class="sheet" wx:if="{{urgentSheetShow}}" catchtap="onSheetStop">
   <view class="sheet-head">
-    <text class="sheet-title">{{urgentMode === 'extend' ? '追更加急时长' : '申请加急'}}</text>
+    <text class="sheet-title">{{urgentMode === 'extend' ? '追加加急时长' : '申请加急'}}</text>
     <text class="sheet-close" bindtap="onCloseUrgentSheet">✕</text>
   </view>
   <text class="sheet-desc">加急期间帖子在列表顶部高亮展示，更快获得响应。</text>

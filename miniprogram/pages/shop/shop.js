@@ -79,9 +79,12 @@ Page({
   },
 
   loadProducts() {
+    const seq = (this.reqSeq || 0) + 1;
+    this.reqSeq = seq;
     this.setData({ loading: true });
     return shopApi.getProducts(this.buildParams(1))
       .then((res) => {
+        if (seq !== this.reqSeq) return;
         const list = (Array.isArray(res.data) ? res.data : []).map((it) => this.formatProduct(it));
         this.setData({
           products: list,
@@ -91,14 +94,19 @@ Page({
           initialized: true,
         });
       })
-      .catch(() => this.setData({ loading: false, initialized: true }));
+      .catch(() => {
+        if (seq !== this.reqSeq) return;
+        this.setData({ loading: false, initialized: true });
+      });
   },
 
   loadMore() {
+    const seq = this.reqSeq || 0;
     const nextPage = this.data.page + 1;
     this.setData({ loading: true });
     shopApi.getProducts(this.buildParams(nextPage))
       .then((res) => {
+        if (seq !== (this.reqSeq || 0)) return;
         const list = (Array.isArray(res.data) ? res.data : []).map((it) => this.formatProduct(it));
         this.setData({
           products: this.data.products.concat(list),
@@ -107,7 +115,10 @@ Page({
           loading: false,
         });
       })
-      .catch(() => this.setData({ loading: false }));
+      .catch(() => {
+        if (seq !== (this.reqSeq || 0)) return;
+        this.setData({ loading: false });
+      });
   },
 
   onSearchInput(e) {
@@ -115,7 +126,8 @@ Page({
   },
 
   onSearchConfirm() {
-    this.setData({ keyword: this.data.searchInput, page: 1 });
+    const keyword = (this.data.searchInput || '').trim();
+    this.setData({ keyword, searchInput: keyword, page: 1 });
     this.loadProducts();
   },
 

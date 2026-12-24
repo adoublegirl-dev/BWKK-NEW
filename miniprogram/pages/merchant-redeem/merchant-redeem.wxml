@@ -1,17 +1,36 @@
 <view class="page-redeem">
-  <!-- 扫码区 -->
-  <view class="scan-card">
-    <view class="scan-icon">📷</view>
-    <text class="scan-title">扫码核销</text>
-    <text class="scan-desc">对准顾客出示的代金券二维码</text>
-    <view class="scan-btn" bindtap="onScan">
-      <text>打开相机扫码</text>
+  <view class="mode-card">
+    <view class="mode-item {{mode === 'scan' ? 'active' : ''}}" bindtap="onSwitchMode" data-mode="scan">
+      <image class="ic-sm" src="/assets/icons/camera.png" mode="aspectFit" />
+      <text>扫码核销</text>
+    </view>
+    <view class="mode-item {{mode === 'manual' ? 'active' : ''}}" bindtap="onSwitchMode" data-mode="manual">
+      <image class="ic-sm" src="/assets/icons/edit.png" mode="aspectFit" />
+      <text>手动输入</text>
     </view>
   </view>
 
-  <!-- 手动输入 -->
-  <view class="manual-card">
-    <text class="manual-title">或手动输入兑换码</text>
+  <!-- 扫码模式 -->
+  <view wx:if="{{mode === 'scan'}}" class="card scan-card">
+    <view class="scan-badge">
+      <image class="ic-xl" src="/assets/icons/camera.png" mode="aspectFit" />
+    </view>
+    <text class="scan-title">对准顾客的代金券二维码</text>
+    <text class="scan-desc">识别兑换码后先核对面值与有效期，再确认核销</text>
+    <view class="primary-btn {{redeeming ? 'disabled' : ''}}" bindtap="onScan">
+      <text>{{redeeming ? '处理中...' : '打开相机扫码'}}</text>
+    </view>
+    <view class="text-link" bindtap="onSwitchMode" data-mode="manual">
+      <text>扫不了？改为手动输入兑换码</text>
+    </view>
+  </view>
+
+  <!-- 手动输入模式 -->
+  <view wx:if="{{mode === 'manual'}}" class="card manual-card">
+    <view class="manual-head">
+      <image class="ic-sm" src="/assets/icons/edit.png" mode="aspectFit" />
+      <text class="manual-title">输入 8 位兑换码</text>
+    </view>
     <view class="manual-row">
       <input
         class="code-input"
@@ -25,10 +44,11 @@
         <text>{{querying ? '查询中' : '查询'}}</text>
       </view>
     </view>
+    <text class="field-hint">兑换码不区分大小写，不含 0、1、I、O</text>
   </view>
 
   <!-- 查询结果 -->
-  <view wx:if="{{voucher}}" class="result-card">
+  <view wx:if="{{voucher}}" class="card result-card">
     <view class="result-head">
       <text class="result-title">代金券详情</text>
       <text class="result-status status-{{voucher.status}}">{{statusText}}</text>
@@ -52,10 +72,12 @@
     </view>
 
     <!-- 核销成功态 -->
-    <view wx:if="{{voucher.status === 'redeemed'}}" class="redeemed-box">
-      <text class="redeemed-icon">✓</text>
+    <view wx:if="{{voucher.status === 'redeemed' && justRedeemed}}" class="redeemed-box">
+      <view class="redeemed-icon">
+        <image class="ic-lg" src="/assets/icons/check.png" mode="aspectFit" />
+      </view>
       <text class="redeemed-text">核销成功</text>
-      <view class="next-btn" bindtap="onNext"><text>继续扫下一张</text></view>
+      <view class="primary-btn next-btn" bindtap="onNext"><text>继续扫下一张</text></view>
     </view>
 
     <!-- 待核销 -->
@@ -63,6 +85,7 @@
       <view class="redeem-btn {{redeeming ? 'disabled' : ''}}" bindtap="onRedeem">
         <text>{{redeeming ? '核销中...' : '确认核销'}}</text>
       </view>
+      <text class="redeem-note">确认后需再次核对，核销结果不可撤销</text>
     </block>
 
     <!-- 不可核销 -->
@@ -75,16 +98,24 @@
 
   <!-- 核销记录 -->
   <view class="history-section">
-    <text class="history-title">最近核销</text>
-    <view class="history-item" wx:for="{{history}}" wx:key="id">
-      <view class="history-left">
-        <text class="history-code">{{item.redeemCode}}</text>
-        <text class="history-face">{{item.faceValue}} 积分</text>
-      </view>
-      <text class="history-time">{{item.timeText}}</text>
+    <view class="section-head">
+      <text class="section-title">最近核销</text>
+      <text class="section-count">{{history.length}} 条</text>
     </view>
-    <view wx:if="{{!loadingHistory && history.length === 0}}" class="empty-hint">
-      <text>还没有核销记录</text>
+    <scroll-view class="history-wrap" wx:if="{{history.length}}" scroll-y style="max-height:420rpx">
+      <view class="history-item" wx:for="{{history}}" wx:key="id">
+        <view class="history-icon"><image class="ic-xs" src="/assets/icons/check.png" mode="aspectFit" /></view>
+        <view class="history-left">
+          <text class="history-code">{{item.maskedCode}}</text>
+          <text class="history-face">{{item.faceValue}} 积分</text>
+        </view>
+        <text class="history-time">{{item.timeText}}</text>
+      </view>
+      <view class="more-rows" wx:if="{{historyMore}}" data-list="history" bindtap="loadNext">{{historyBusy?'加载中…':'加载更多'}}</view>
+    </scroll-view>
+    <view wx:if="{{!loadingHistory && history.length === 0}}" class="empty-box">
+      <image class="ic-empty" src="/assets/icons/ticket.png" mode="aspectFit" />
+      <text class="empty-text">还没有核销记录</text>
     </view>
   </view>
 </view>

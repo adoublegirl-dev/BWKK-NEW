@@ -9,6 +9,7 @@
     "pages/profile/profile",
     "pages/profile-edit/profile-edit",
     "pages/merchant-home/merchant-home",
+    "pages/merchant-account/merchant-account",
     "pages/merchant-redeem/merchant-redeem",
     "pages/rotation-detail/rotation-detail",
     "pages/credit/credit",
@@ -19,21 +20,21 @@
     "pages/my-vouchers/my-vouchers"
   ],
   "window": {
-    "navigationBarBackgroundColor": "#1677FF",
+    "navigationBarBackgroundColor": "#F5F7F4",
     "navigationBarTitleText": "帮我看看",
-    "navigationBarTextStyle": "white",
-    "backgroundColor": "#F5F5F5",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#F5F7F4",
     "backgroundTextStyle": "dark"
   },
   "tabBar": {
-    "color": "#8C8C8C",
-    "selectedColor": "#1677FF",
+    "color": "#61766F",
+    "selectedColor": "#006957",
     "backgroundColor": "#FFFFFF",
-    "borderStyle": "black",
+    "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/index/index",
-        "text": "首页",
+        "text": "广场",
         "iconPath": "assets/tab/home.png",
         "selectedIconPath": "assets/tab/home-active.png"
       },
@@ -49,7 +50,8 @@
         "iconPath": "assets/tab/profile.png",
         "selectedIconPath": "assets/tab/profile-active.png"
       }
-    ]
+    ],
+    "custom": true
   },
   "permission": {
     "scope.userLocation": {
