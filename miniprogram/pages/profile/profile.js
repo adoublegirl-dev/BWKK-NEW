@@ -6,7 +6,10 @@ const { resolveAvatar } = require('../../utils/image');
 Page({
   data: { userInfo: {}, avatarSrc: '', availablePoints: 0, frozenPoints: 0, posterCredit: 100, doerCredit: 100, creditStatus: 'normal', frozenUntil: '' },
 
-  onShow() { this.loadProfile(); },
+  onShow() {
+    this.getTabBar?.()?.sync?.(this.route);
+    this.loadProfile();
+  },
 
   loadProfile() {
     userApi.getProfile().then((res) => {
@@ -28,7 +31,7 @@ Page({
   onGoPoints() { wx.navigateTo({ url: '/pages/points/points' }); },
   onGoCredit() { wx.navigateTo({ url: '/pages/credit/credit' }); },
   onGoMyPosts() { wx.navigateTo({ url: '/pages/my-posts/my-posts' }); },
-  onGoMyOrders() { wx.navigateTo({ url: '/pages/my-orders/my-orders' }); },
+  onGoMyOrders() { wx.switchTab({ url: '/pages/my-orders/my-orders' }); },
   onGoMyExchanges() { wx.navigateTo({ url: '/pages/my-exchanges/my-exchanges' }); },
   onGoMyVouchers() { wx.navigateTo({ url: '/pages/my-vouchers/my-vouchers' }); },
   onGoEdit() { wx.navigateTo({ url: '/pages/profile-edit/profile-edit' }); },

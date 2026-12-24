@@ -38,6 +38,7 @@ Page({
   },
   onResize(){ this.resizeNav(); },
   onShow(){
+    this.getTabBar?.()?.sync?.(this.route);
     this.visible=true;
     this.refresh();
     clearInterval(this.timer);

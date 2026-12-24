@@ -25,6 +25,10 @@ Page({
     initialized: false,
   },
 
+  onShow() {
+    this.getTabBar?.()?.sync?.(this.route);
+  },
+
   onLoad() {
     this.loadCategories();
     this.loadProducts();

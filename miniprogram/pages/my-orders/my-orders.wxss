@@ -2,7 +2,7 @@
   min-height: 100vh;
   background-color: #F5F7F4;
   color: #163730;
-  padding-bottom: 48rpx;
+  padding-bottom: calc(172rpx + env(safe-area-inset-bottom));
 }
 
 .ic-xs { width: 26rpx; height: 26rpx; opacity: 0.7; flex-shrink: 0; }

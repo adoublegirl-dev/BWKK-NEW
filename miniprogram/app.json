@@ -39,6 +39,12 @@
         "selectedIconPath": "assets/tab/home-active.png"
       },
       {
+        "pagePath": "pages/my-orders/my-orders",
+        "text": "接单",
+        "iconPath": "assets/tab/orders.png",
+        "selectedIconPath": "assets/tab/orders-active.png"
+      },
+      {
         "pagePath": "pages/shop/shop",
         "text": "商城",
         "iconPath": "assets/tab/shop.png",
