@@ -1,12 +1,12 @@
 <template>
-  <div class="shell" :class="{ 'has-dock': showDock, 'at-home': route.name === 'Home', 'pc': desktop, 'pc-login': desktop && route.name === 'Login' }">
+  <div class="shell" :class="{ 'has-dock': showDock && !desktop, 'at-home': route.name === 'Home', 'pc': desktop, 'pc-login': desktop && route.name === 'Login' }">
     <DesktopNav v-if="desktop && route.name !== 'Login'" :has-news="hasNews" />
     <router-view v-slot="{ Component }">
       <keep-alive include="Home">
         <component :is="Component" />
       </keep-alive>
     </router-view>
-    <TabBar v-if="showDock && !desktop" :order-red-dot="hasNews" />
+    <TabBar v-if="showDock && !desktop" :order-red-dot="hasNews" :section="dockSection" />
   </div>
 </template>
 <script setup>
@@ -27,7 +27,23 @@ onBeforeUnmount(() => query.removeEventListener('change', resize))
 provide('desktop', desktop)
 const route = useRoute()
 const auth = useAuthStore()
-const showDock = computed(() => ['Home','Shop','Profile','MyOrders'].includes(route.name))
+// Secondary pages keep the cart/bar context of their parent section, just like the mini program.
+const dockSections = {
+  Home: 'home',
+  MyOrders: 'orders',
+  Shop: 'shop',
+  Profile: 'profile',
+  ProfileEdit: 'profile',
+  MyPosts: 'profile',
+  MyExchanges: 'profile',
+  MyVouchers: 'profile',
+  Points: 'profile',
+  Credit: 'profile',
+  MerchantHome: 'profile',
+  MerchantRedeem: 'profile',
+}
+const dockSection = computed(() => dockSections[route.name] || '')
+const showDock = computed(() => !!dockSection.value)
 const hasNews = ref(false)
 let stamp = 0
 watch([() => route.path, () => auth.isLoggedIn], async () => {
