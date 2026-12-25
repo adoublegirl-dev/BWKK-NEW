@@ -1,0 +1,2 @@
+<view class="dock-space" aria-hidden="true"></view>
+<include src="../../custom-tab-bar/index.wxml" />

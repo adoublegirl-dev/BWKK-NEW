@@ -1,4 +1,6 @@
 {
-  "usingComponents": {},
+  "usingComponents": {
+    "account-dock": "/components/account-dock/index"
+  },
   "navigationBarTitleText": "信用记录"
 }

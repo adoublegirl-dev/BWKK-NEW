@@ -1,0 +1,2 @@
+@import "../../custom-tab-bar/index.wxss";
+.dock-space { height: 148rpx; height: calc(148rpx + env(safe-area-inset-bottom)); }

@@ -1,5 +1,7 @@
 {
-  "usingComponents": {},
+  "usingComponents": {
+    "account-dock": "/components/account-dock/index"
+  },
   "navigationBarTitleText": "我的代金券",
   "enablePullDownRefresh": true,
   "backgroundTextStyle": "dark",

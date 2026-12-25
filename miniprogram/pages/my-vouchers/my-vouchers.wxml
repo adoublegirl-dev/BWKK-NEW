@@ -52,4 +52,5 @@
   <view class="tip" wx:if="{{currentTab === 'unused' && list.length > 0}}">
     <text>到店后出示券码，由商家核销</text>
   </view>
+  <account-dock />
 </view>

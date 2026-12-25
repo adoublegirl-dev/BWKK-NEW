@@ -47,4 +47,5 @@
     <image class="state-empty-img" src="/assets/waiting.png" mode="aspectFit" />
     <text class="state-empty-text">暂无帖子</text>
   </view>
+  <account-dock />
 </view>

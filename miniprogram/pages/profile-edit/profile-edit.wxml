@@ -53,4 +53,5 @@
       <text>{{saving ? '保存中...' : '保存修改'}}</text>
     </view>
   </view>
+  <account-dock />
 </view>

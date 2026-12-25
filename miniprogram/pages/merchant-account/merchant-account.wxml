@@ -105,4 +105,5 @@
   <view class="foot-tip">
     <text>商家后台地址：bwkk.zhaguzhagu.com/merchant</text>
   </view>
+  <account-dock />
 </view>

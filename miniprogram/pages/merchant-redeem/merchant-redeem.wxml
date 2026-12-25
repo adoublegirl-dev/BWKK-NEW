@@ -118,4 +118,5 @@
       <text class="empty-text">还没有核销记录</text>
     </view>
   </view>
+  <account-dock />
 </view>

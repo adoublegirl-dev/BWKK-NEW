@@ -44,4 +44,5 @@
     <view class="empty-btn" bindtap="onGoShop"><text>去商城逛逛</text></view>
   </view>
   <view class="list-end" wx:elif="{{list.length > 0 && !hasMore}}"><text>没有更多了</text></view>
+  <account-dock />
 </view>

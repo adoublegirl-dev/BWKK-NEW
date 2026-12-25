@@ -116,4 +116,5 @@
     <text class="not-merchant-title">这里仅限商家使用</text>
     <text class="not-merchant-desc">你的账号还不是商家，请联系平台开通后再进入商家中心。</text>
   </view>
+  <account-dock />
 </view>

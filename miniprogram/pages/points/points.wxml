@@ -44,4 +44,5 @@
     <text class="state-empty-text">暂无积分记录</text>
   </view>
   <view class="list-end" wx:elif="{{transactions.length > 0 && !hasMore}}"><text>没有更多了</text></view>
+  <account-dock />
 </view>

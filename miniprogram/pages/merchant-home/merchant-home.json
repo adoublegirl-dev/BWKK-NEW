@@ -1,5 +1,7 @@
 {
-  "usingComponents": {},
+  "usingComponents": {
+    "account-dock": "/components/account-dock/index"
+  },
   "navigationBarTitleText": "商家中心",
   "enablePullDownRefresh": true,
   "backgroundTextStyle": "dark"
