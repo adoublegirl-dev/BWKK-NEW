@@ -46,7 +46,7 @@
     <view class="card light" wx:elif="{{!submissions.length}}">{{replyLoading?'加载中…':post.orderCount?'有人接单了，等待现场回复。':'暂无人接单'}}</view>
     <view wx:else class="reports {{compare && submissions.length>1?'compare':''}}">
       <view class="report {{item.status==='selected'?'selected':''}}" wx:for="{{submissions}}" wx:key="id">
-        <view class="byline"><image class="face" src="{{item.doerAvatar}}" mode="aspectFill"/><text class="name">{{item.doerName}}</text><text class="flag" wx:if="{{item.status==='selected'}}">已采纳</text></view>
+        <view class="byline"><image class="face" src="{{item.doerAvatar}}" mode="aspectFill"/><text class="name">{{item.doerName}}</text><text class="flag" wx:if="{{item.status==='selected'}}">已采纳</text><text wx:elif="{{item.status==='rejected'}}" class="flag rejected">未采纳</text></view>
         <view class="light">{{item.time}}</view>
         <view wx:if="{{item.images.length}}" class="gallery">
           <image class="shot {{idx===0?'hero-shot':''}}" wx:for="{{item.images}}" wx:for-index="idx" wx:for-item="img" wx:key="*this" src="{{img}}" mode="aspectFill" bindtap="previewImage" data-urls="{{item.images}}" data-current="{{img}}"/>
@@ -57,6 +57,13 @@
     </view>
   </view>
   <view wx:elif="{{post.orders.length}}" class="card"><view class="name">接单进展</view><view class="light">其他人的现场图文仅发帖人可见</view><view class="progress" wx:for="{{post.orders}}" wx:key="id"><text>{{item.user.nickname || '接单人'}}</text><text>{{item.status==='selected'?'已采纳':item.status==='submitted'?'已提交':item.status==='accepted'?'已接单':'已结束'}}</text></view></view>
+  <view wx:if="{{!isOwner && myOrder && (myOrder.description || myOrder.images.length)}}" class="card my-reply">
+    <view class="byline"><text class="name">我的现场回复</text><text class="flag" wx:if="{{myOrder.status==='selected'}}">已采纳</text><text wx:elif="{{myOrder.status==='rejected'}}" class="flag rejected">未采纳</text><text wx:else class="flag">已提交</text></view>
+    <text class="caption" wx:if="{{myOrder.description}}">{{myOrder.description}}</text>
+    <view wx:if="{{myOrder.images.length}}" class="gallery">
+      <image class="shot {{idx===0?'hero-shot':''}}" wx:for="{{myOrder.images}}" wx:for-item="img" wx:for-index="idx" wx:key="*this" src="{{img}}" mode="aspectFill" bindtap="previewImage" data-urls="{{myOrder.images}}" data-current="{{img}}"/>
+    </view>
+  </view>
   <!-- 底部操作栏 -->
   <view class="bottom-bar safe-area-bottom" wx:if="{{post.status === 'active' || actionType === 'selected' || actionType === 'rejected' || actionType === 'expired'}}">
     <view class="order-count text-placeholder">{{post.orderCount || 0}}人接单</view>

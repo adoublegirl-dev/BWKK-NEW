@@ -93,7 +93,7 @@ Page({
     }
     // 已选中未查看的订单：进入详情前标记为已查看（失败静默）
     if (orderid && dot === 'green') {
-      post(`/orders/${orderid}/view`).catch(() => {});
+      post(`/orders/${orderid}/view`).then(() => this.getTabBar?.()?.refreshBadges?.()).catch(() => {});
     }
     wx.navigateTo({ url: '/pages/post-detail/post-detail?id=' + postid });
   },

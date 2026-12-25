@@ -33,6 +33,10 @@ const postApi = {
    */
   update: (id, data) => put(`/posts/${id}`, data),
 
+  getBadges: () => get('/posts/badges', {}, { silent: true }),
+
+  viewSubmissions: (postId) => post(`/posts/view-submissions/${postId}`, {}, { silent: true }),
+
   /**
    * 删除帖子
    */

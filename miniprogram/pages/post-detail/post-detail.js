@@ -19,7 +19,7 @@ Page({
     isOwner: false,
     myOrderId: '',
     countdown: '',
-    submissions: [], compare:false, replyLoading:false, replyFailed:false, confirming:false, accepting:false,
+    submissions: [], myOrder: null, compare:false, replyLoading:false, replyFailed:false, confirming:false, accepting:false,
     loading: true,
 
     // 发帖人信息（后端返回在 user 里，不是 poster）
@@ -80,19 +80,25 @@ Page({
 
       let actionType = 'idle';
       let myOrderId = '';
+      let myOrder = null;
       if (isOwner) {
         actionType = 'owner';
         this.loadSubmissions(id);
       } else if (myId) {
         // 详情接口不返回 myOrderStatus，从 orders 里找自己那条
-        const myOrder = (post.orders || []).find((o) => o.userId === myId);
-        if (myOrder) {
-          myOrderId = myOrder.id;
-          if (myOrder.status === 'accepted') actionType = 'accepted';
-          else if (myOrder.status === 'submitted') actionType = 'submitted';
-          else if (myOrder.status === 'selected') actionType = 'selected';
-          else if (myOrder.status === 'rejected') actionType = 'rejected';
-          else if (myOrder.status === 'expired') actionType = 'expired';
+        const foundOrder = (post.orders || []).find((o) => o.userId === myId);
+        if (foundOrder) {
+          myOrderId = foundOrder.id;
+          let images = [];
+          try {
+            images = Array.isArray(foundOrder.images) ? foundOrder.images : JSON.parse(foundOrder.images || '[]');
+          } catch (e) {}
+          myOrder = { ...foundOrder, images: resolveImages(Array.isArray(images) ? images : []) };
+          if (foundOrder.status === 'accepted') actionType = 'accepted';
+          else if (foundOrder.status === 'submitted') actionType = 'submitted';
+          else if (foundOrder.status === 'selected') actionType = 'selected';
+          else if (foundOrder.status === 'rejected') actionType = 'rejected';
+          else if (foundOrder.status === 'expired') actionType = 'expired';
         }
       }
 
@@ -101,6 +107,7 @@ Page({
         actionType,
         isOwner,
         myOrderId,
+        myOrder,
         deadlineText:this.formatTime(post.deadline),
         posterName: u.nickname || '用户',
         posterAvatar: resolveAvatar(u.avatarUrl),
@@ -260,9 +267,10 @@ Page({
             doerName: u.nickname || '接单人',
             doerAvatar: resolveAvatar(u.avatarUrl),
             images: resolveImages(imgs),
-            statusText: s.status === 'selected' ? '已选中' : '待确认',
+            statusText: s.status === 'selected' ? '已选中' : s.status === 'rejected' ? '未选中' : '待确认',
           };
         });
+        postApi.viewSubmissions(id).catch(() => {});
         submissions.sort((a,b)=>Number(b.status==='selected')-Number(a.status==='selected'));
         this.setData({ submissions,replyLoading:false,hasChoice:submissions.some(x=>x.status==='selected') });
       })

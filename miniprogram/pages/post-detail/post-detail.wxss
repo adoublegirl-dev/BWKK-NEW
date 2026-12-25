@@ -191,3 +191,5 @@
   color: #52C41A;
   font-weight: 500;
 }
+
+.flag.rejected{background:#edf2ef;color:#61766f}

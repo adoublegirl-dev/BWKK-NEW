@@ -1,3 +1,6 @@
+const postApi = require('../services/post');
+const orderApi = require('../services/order');
+
 function currentRoute() {
   const stack = getCurrentPages();
   const page = stack[stack.length - 1];
@@ -9,6 +12,7 @@ module.exports = function createDock(section = '') {
   return {
     data: {
       selected: section,
+      badges: { orders: 0, profile: 0 },
       items: [
         { key: 'home', name: '广场', page: 'index' },
         { key: 'orders', name: '接单', page: 'my-orders' },
@@ -18,12 +22,35 @@ module.exports = function createDock(section = '') {
       ]
     },
     lifetimes: {
-      ready() { this.sync(); }
+      ready() { this.sync(); this.refreshBadges(); }
     },
     pageLifetimes: {
-      show() { this.busy = false; this.sync(); }
+      show() { this.busy = false; this.sync(); this.refreshBadges(); }
     },
     methods: {
+      refreshBadges() {
+        const app = getApp();
+        if (!app || !app.globalData || !app.globalData.token) {
+          if (this.data.badges.orders || this.data.badges.profile) this.setData({ badges: { orders: 0, profile: 0 } });
+          return;
+        }
+        Promise.all([
+          postApi.getBadges().catch(() => ({ data: {} })),
+          orderApi.getBadges().catch(() => ({ data: {} })),
+        ]).then(([postRes, orderRes]) => {
+          const postData = (postRes && postRes.data) || {};
+          const orderData = (orderRes && orderRes.data) || {};
+          const orders = (Number(orderData.activeCount) || 0) + (Number(orderData.newSelectedCount) || 0)
+            || (orderData.hasRedDot ? 1 : 0);
+          const badges = {
+            profile: Number(postData.unreadSubmissions) || 0,
+            orders,
+          };
+          if (badges.profile !== this.data.badges.profile || badges.orders !== this.data.badges.orders) {
+            this.setData({ badges });
+          }
+        }).catch(() => {});
+      },
       sync(route) {
         // 普通页面保留所属栏目的高亮，点击该栏目仍会回到真正的 Tab 首页。
         if (section) return;

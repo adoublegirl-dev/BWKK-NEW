@@ -1,3 +1,3 @@
 <view class="dock"><view class="item {{item.key===selected || item.key==='create' ? 'on':''}}" wx:for="{{items}}" wx:key="key" data-i="{{index}}" bindtap="go" hover-class="touch" aria-role="button" aria-label="{{item.name}}">
-  <view class="icon {{item.key==='create'?'create':''}}"><image src="/assets/tab/{{item.key}}{{item.key===selected?'-active':''}}.png" mode="aspectFit"/></view><text>{{item.name}}</text>
+  <view class="icon {{item.key==='create'?'create':''}}"><image src="/assets/tab/{{item.key}}{{item.key===selected?'-active':''}}.png" mode="aspectFit"/><text wx:if="{{item.key==='orders' && badges.orders > 0}}" class="badge">{{badges.orders > 99 ? '99+' : badges.orders}}</text><text wx:if="{{item.key==='profile' && badges.profile > 0}}" class="badge">{{badges.profile > 99 ? '99+' : badges.profile}}</text></view><text>{{item.name}}</text>
 </view></view>

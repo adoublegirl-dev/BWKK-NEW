@@ -34,6 +34,10 @@ const orderApi = {
    * @param {string} postId - 帖子ID
    */
   getSubmissions: (postId) => get(`/orders/submissions/${postId}`),
+
+  getBadges: () => get('/orders/badges', {}, { silent: true }),
+
+  viewOrder: (orderId) => post(`/orders/${orderId}/view`, {}, { silent: true }),
 };
 
 module.exports = orderApi;
