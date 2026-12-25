@@ -59,7 +59,7 @@ Page({
       statusText: STATUS_TEXT[item.status] || item.status || '',
       statusClass: STATUS_CLASS[item.status] || 'tag-mute',
       orderCount,
-      unreadText: unread > 0 ? `${unread} 条新接单` : '',
+      unreadText: unread > 0 ? `${unread} 条新提交` : '',
       rewardAmount: item.rewardAmount || 0,
       timeText: this.formatTime(item.createdAt),
     };

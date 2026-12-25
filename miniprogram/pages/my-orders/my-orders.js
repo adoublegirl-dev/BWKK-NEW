@@ -46,6 +46,7 @@ Page({
   onShow() {
     this.getTabBar?.()?.sync?.(this.route);
     this.loadOrders();
+    this.getTabBar?.()?.refreshBadges?.();
   },
 
   onTabChange(e) {

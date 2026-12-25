@@ -2,5 +2,5 @@
   "usingComponents": {
     "account-dock": "/components/account-dock/index"
   },
-  "navigationBarTitleText": "我的帖子"
+  "navigationBarTitleText": "我的发布"
 }

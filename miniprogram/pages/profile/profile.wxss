@@ -285,6 +285,21 @@
   font-size: 29rpx;
   color: #163730;
 }
+.menu-badge {
+  min-width: 34rpx;
+  height: 34rpx;
+  padding: 0 10rpx;
+  margin-right: 12rpx;
+  border-radius: 17rpx;
+  background-color: #ef643c;
+  color: #ffffff;
+  font-size: 20rpx;
+  font-weight: 600;
+  line-height: 34rpx;
+  text-align: center;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
 
 /* 页脚 */
 .page-foot {

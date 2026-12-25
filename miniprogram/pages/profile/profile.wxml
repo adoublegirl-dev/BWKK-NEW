@@ -66,12 +66,14 @@
     <view class="card menu-card">
       <view class="menu-row" bindtap="onGoMyPosts">
         <view class="menu-icon"><image class="ic" src="/assets/icons/feed.png" mode="aspectFit" /></view>
-        <text class="menu-text">我的帖子</text>
+        <text class="menu-text">我的发布</text>
+        <text wx:if="{{postBadge > 0}}" class="menu-badge">{{postBadge > 99 ? '99+' : postBadge}}</text>
         <image class="ic-arrow" src="/assets/icons/right.png" mode="aspectFit" />
       </view>
       <view class="menu-row" bindtap="onGoMyOrders">
         <view class="menu-icon"><image class="ic" src="/assets/icons/tasks.png" mode="aspectFit" /></view>
         <text class="menu-text">我的接单</text>
+        <text wx:if="{{orderBadge > 0}}" class="menu-badge">{{orderBadge > 99 ? '99+' : orderBadge}}</text>
         <image class="ic-arrow" src="/assets/icons/right.png" mode="aspectFit" />
       </view>
       <view class="menu-row" bindtap="onGoMyExchanges">

@@ -40,8 +40,11 @@ module.exports = function createDock(section = '') {
         ]).then(([postRes, orderRes]) => {
           const postData = (postRes && postRes.data) || {};
           const orderData = (orderRes && orderRes.data) || {};
-          const orders = (Number(orderData.activeCount) || 0) + (Number(orderData.newSelectedCount) || 0)
-            || (orderData.hasRedDot ? 1 : 0);
+          // 接单角标只在接单结果产生后显示；发帖角标只统计新提交
+          const resultCount = orderData.resultCount != null ? orderData.resultCount : orderData.newSelectedCount;
+          const orders = resultCount != null
+            ? (Number(resultCount) || 0)
+            : (orderData.hasRedDot ? 1 : 0);
           const badges = {
             profile: Number(postData.unreadSubmissions) || 0,
             orders,

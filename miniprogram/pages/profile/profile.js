@@ -1,14 +1,34 @@
 const app = getApp();
 const userApi = require('../../services/user');
 const paymentApi = require('../../services/payment');
+const postApi = require('../../services/post');
+const orderApi = require('../../services/order');
 const { resolveAvatar } = require('../../utils/image');
 
 Page({
-  data: { userInfo: {}, avatarSrc: '', availablePoints: 0, frozenPoints: 0, posterCredit: 100, doerCredit: 100, creditStatus: 'normal', frozenUntil: '' },
+  data: { userInfo: {}, avatarSrc: '', availablePoints: 0, frozenPoints: 0, posterCredit: 100, doerCredit: 100, creditStatus: 'normal', frozenUntil: '', postBadge: 0, orderBadge: 0 },
 
   onShow() {
     this.getTabBar?.()?.sync?.(this.route);
     this.loadProfile();
+    this.loadBadges();
+  },
+
+  loadBadges() {
+    Promise.all([
+      postApi.getBadges().catch(() => ({ data: {} })),
+      orderApi.getBadges().catch(() => ({ data: {} })),
+    ]).then(([postRes, orderRes]) => {
+      const postData = (postRes && postRes.data) || {};
+      const orderData = (orderRes && orderRes.data) || {};
+      const orderResult = orderData.resultCount != null
+        ? orderData.resultCount
+        : (orderData.newSelectedCount != null ? orderData.newSelectedCount : 0);
+      this.setData({
+        postBadge: Number(postData.unreadSubmissions) || 0,
+        orderBadge: Number(orderResult) || 0,
+      });
+    });
   },
 
   loadProfile() {
