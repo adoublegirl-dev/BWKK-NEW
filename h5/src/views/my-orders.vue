@@ -3,7 +3,7 @@
     <van-nav-bar left-arrow @click-left="onClickLeft">
       <template #title>
         <span>我的接单</span>
-        <van-badge v-if="activeCount > 0" :content="activeCount" />
+        <van-badge v-if="resultCount > 0" :content="resultCount" />
       </template>
     </van-nav-bar>
     <van-pull-refresh v-model="refreshing" @refresh="onRefresh">
@@ -68,20 +68,17 @@ const statusMap = {
 const statusText = (s) => statusMap[s]?.text || '未知'
 const statusType = (s) => statusMap[s]?.type || 'default'
 
-// 活跃订单数（进行中/已提交/新被选中未查看），用于导航栏badge
-const activeCount = computed(() => {
-  return orderList.value.filter(o =>
-    o.status === 'accepted' || o.status === 'submitted' ||
-    (o.status === 'selected' && o.dotColor === 'green')
-  ).length
+// 已出结果但尚未查看的订单数，用于我的接单角标
+const resultCount = computed(() => {
+  return orderList.value.filter(o => o.dotColor === 'green').length
 })
 
 
 
 // 跳转到帖子详情
 const goToPost = async (order) => {
-  // 如果是已选中且未查看的订单，先标记为已查看
-  if (order.status === 'selected' && order.dotColor === 'green') {
+  // 已出结果且未查看的订单（选中/未选中/失效），先标记为已查看
+  if (order.dotColor === 'green') {
     try {
       await viewOrder(order.id)
       order.dotColor = 'gray'

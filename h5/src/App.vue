@@ -56,8 +56,7 @@ watch([() => route.fullPath, () => route.name, () => auth.isLoggedIn], async () 
     const [posts, orders] = await Promise.all([getPostBadges(), getOrderBadges()])
     if (batch !== stamp) return
     postBadge.value = Number(posts?.unreadSubmissions) || 0
-    const orderTotal = (Number(orders?.activeCount) || 0) + (Number(orders?.newSelectedCount) || 0)
-    orderBadge.value = orderTotal || (orders?.hasRedDot ? 1 : 0)
+    orderBadge.value = Number(orders?.resultCount ?? orders?.newSelectedCount ?? 0) || 0
   } catch { /* 状态提示不阻塞浏览 */ }
 }, { immediate: true })
 onMounted(() => auth.init())

@@ -1,6 +1,6 @@
 <template>
   <div class="my-posts-page">
-    <van-nav-bar title="我的帖子" left-arrow @click-left="onClickLeft" />
+    <van-nav-bar title="我的发布" left-arrow @click-left="onClickLeft" />
     <van-pull-refresh v-model="refreshing" @refresh="onRefresh">
       <van-list v-model:loading="loading" :finished="finished" :finished-text="postList.length ? '已经到底了' : ''" v-model:error="failed" error-text="加载失败，点此重试" :immediate-check="false" @load="onLoad">
         <div class="post-list">

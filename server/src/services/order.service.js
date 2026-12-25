@@ -394,7 +394,7 @@ const getMyOrders = async (userId, { page = 1, pageSize = 20, status } = {}) => 
         post: {
           select: {
             id: true, title: true, description: true, rewardAmount: true,
-            deadline: true, status: true, locationName: true,
+            deadline: true, status: true, locationName: true, updatedAt: true,
           },
         },
       },
@@ -402,29 +402,26 @@ const getMyOrders = async (userId, { page = 1, pageSize = 20, status } = {}) => 
     prisma.order.count({ where }),
   ]);
 
-  // 计算每个订单的状态点颜色
+  // 接单人角标只看帖子是否有结果：帖子已完成并关闭后，选中/未选中/失效都会提示
   const listWithDot = list.map(order => {
+    const isResult = order.post?.status === 'completed'
+      && ['selected', 'rejected', 'expired'].includes(order.status);
+    const resultAt = order.selectedAt || order.post?.updatedAt;
+    const resultUnread = isResult && (!order.lastViewedAt || (resultAt && order.lastViewedAt < resultAt));
     let dotColor = null;
     if (order.status === 'submitted') {
       dotColor = 'blue';
-    } else if (order.status === 'selected') {
-      if (!order.lastViewedAt || order.lastViewedAt < order.selectedAt) {
-        dotColor = 'green';
-      } else {
-        dotColor = 'gray';
-      }
+    } else if (isResult) {
+      dotColor = resultUnread ? 'green' : 'gray';
     }
     return {
       ...order,
       dotColor,
+      resultUnread,
     };
   });
 
-  const hasRedDot = list.some(o => 
-    o.status === 'accepted' || 
-    o.status === 'submitted' || 
-    (o.status === 'selected' && (!o.lastViewedAt || o.lastViewedAt < o.selectedAt))
-  );
+  const hasRedDot = listWithDot.some(o => o.resultUnread);
 
   return { list: listWithDot, total, page, pageSize, hasRedDot };
 };
@@ -449,24 +446,32 @@ const viewOrder = async (userId, orderId) => {
  * 获取订单相关 badge 信息（红点/未读数）
  */
 const getOrderBadges = async (userId) => {
-  const activeCount = await prisma.order.count({
+  // 只统计“我接的单对应的帖子已经有结果并关闭”的未读订单
+  const orders = await prisma.order.findMany({
     where: {
       userId,
-      status: { in: ['accepted', 'submitted'] },
+      status: { in: ['selected', 'rejected', 'expired'] },
+      post: { status: 'completed' },
+    },
+    select: {
+      selectedAt: true,
+      lastViewedAt: true,
+      post: { select: { updatedAt: true } },
     },
   });
 
-  const newSelectedCount = await prisma.order.count({
-    where: {
-      userId,
-      status: 'selected',
-      lastViewedAt: null,
-    },
-  });
+  const resultCount = orders.filter(order => {
+    const resultAt = order.selectedAt || order.post?.updatedAt;
+    return !order.lastViewedAt || (resultAt && order.lastViewedAt < resultAt);
+  }).length;
 
-  const hasRedDot = (activeCount + newSelectedCount) > 0;
-
-  return { hasRedDot, activeCount, newSelectedCount };
+  return {
+    hasRedDot: resultCount > 0,
+    resultCount,
+    // 兼容旧版客户端字段
+    activeCount: 0,
+    newSelectedCount: resultCount,
+  };
 };
 
 /**

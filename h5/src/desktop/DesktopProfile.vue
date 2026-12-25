@@ -18,8 +18,8 @@
     <section class="inbox panel">
       <header><h2>我的任务</h2><router-link :to="own ? '/my/posts' : '/my/orders'">查看全部 <MarkIcon name="right" :size="14"/></router-link></header>
       <div class="tabs">
-        <button :aria-pressed="own" @click="own=true">我发布的 <em v-if="unread">{{ unread }} 未读</em></button>
-        <button :aria-pressed="!own" @click="own=false">我接的 <i v-if="pending"/></button>
+        <button :aria-pressed="own" @click="own=true">我发布的 <em v-if="unread">{{ unread }} 条新提交</em></button>
+        <button :aria-pressed="!own" @click="own=false">我接的 <em v-if="orderUnread">{{ orderUnread }} 条结果</em><i v-if="pending"/></button>
       </div>
       <p v-if="loading" class="state">读取任务中…</p>
       <p v-else-if="!rows" class="state">暂时无法读取任务。<button @click="load">重试</button></p>
@@ -56,7 +56,7 @@ import { getPoints } from '@/api/payment'
 import { getMyPosts } from '@/api/user'
 import { getMyOrders } from '@/api/order'
 import MarkIcon from '@/components/MarkIcon.vue'
-const props=defineProps({user:Object,avatar:String,points:Number,unread:Number})
+const props=defineProps({user:Object,avatar:String,points:Number,unread:Number,orderUnread:{type:Number,default:0}})
 defineEmits(['logout','avatar-error'])
 const scores=[['poster','发单信用'],['doer','接单信用']]
 const own=ref(true)
@@ -74,8 +74,8 @@ const rows=computed(()=>{
     const submit=!own.value && r.status==='accepted'
     return { key:r.id, title:p.title || p.description || '帮我看看', place:p.locationName || '地点见详情',
       date:r.createdAt ? new Date(r.createdAt).toLocaleDateString('zh-CN',{month:'short',day:'numeric'}) : '',
-      status:own.value && r.unreadSubmissions ? `${r.unreadSubmissions} 条新动态` : labels[r.status] || '查看详情',
-      work:submit || !!r.unreadSubmissions, reward:p.rewardType==='voucher' ? '代金券' : `${p.rewardAmount ?? 0} 积分`,
+      status:own.value && r.unreadSubmissions ? `${r.unreadSubmissions} 条新提交` : (!own.value && r.resultUnread ? '有结果' : labels[r.status] || '查看详情'),
+      work:submit || (own.value && !!r.unreadSubmissions) || (!own.value && !!r.resultUnread), reward:p.rewardType==='voucher' ? '代金券' : `${p.rewardAmount ?? 0} 积分`,
       url:submit ? `/order/submit/${id}?from=my-orders` : `/post/${id}` }
   })
 })

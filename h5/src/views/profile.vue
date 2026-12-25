@@ -1,5 +1,5 @@
 <template>
-  <DesktopProfile v-if="desktop" :user="userInfo" :avatar="avatarDisplay" :points="availablePoints" :unread="unreadSubmissions" @logout="logout" @avatar-error="onAvatarError" />
+  <DesktopProfile v-if="desktop" :user="userInfo" :avatar="avatarDisplay" :points="availablePoints" :unread="unreadSubmissions" :order-unread="orderResultCount" @logout="logout" @avatar-error="onAvatarError" />
   <div v-else class="profile-page">
     <div class="profile-header">
       <router-link to="/profile/edit" aria-label="编辑资料">
@@ -29,7 +29,7 @@
     <div class="pc-menus">
       <van-cell-group inset class="menu-group">
         <van-cell title="编辑资料" icon="edit" is-link to="/profile/edit" />
-        <van-cell title="我的帖子" icon="orders-o" is-link to="/my/posts">
+        <van-cell title="我的发布" icon="orders-o" is-link to="/my/posts">
           <template #right-icon>
             <van-badge v-if="unreadSubmissions > 0" :content="unreadSubmissions" />
             <van-icon v-else name="arrow" />
@@ -37,7 +37,7 @@
         </van-cell>
         <van-cell title="我的接单" icon="records" is-link to="/my/orders">
           <template #right-icon>
-            <van-badge v-if="hasOrderRedDot" dot />
+            <van-badge v-if="orderResultCount > 0" :content="orderResultCount" />
             <van-icon v-else name="arrow" />
           </template>
         </van-cell>
@@ -88,9 +88,9 @@ const userInfo = computed(() => authStore.userInfo)
 const availablePoints = computed(() => authStore.availablePoints)
 const isMerchant = computed(() => authStore.userInfo?.role === 'merchant')
 
-// 红点/未读数据
+// 发帖新提交 / 接单已出结果未读数
 const unreadSubmissions = ref(0)
-const hasOrderRedDot = ref(false)
+const orderResultCount = ref(0)
 
 // 头像显示
 const avatarDisplay = ref('/look.svg')
@@ -109,8 +109,8 @@ const loadBadges = async () => {
       getPostBadges(),
       getOrderBadges(),
     ])
-    unreadSubmissions.value = postRes?.unreadSubmissions || 0
-    hasOrderRedDot.value = !!orderRes?.hasRedDot
+    unreadSubmissions.value = Number(postRes?.unreadSubmissions) || 0
+    orderResultCount.value = Number(orderRes?.resultCount ?? orderRes?.newSelectedCount ?? 0) || 0
   } catch {
     // 静默失败
   }

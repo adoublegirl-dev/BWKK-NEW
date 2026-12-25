@@ -391,11 +391,10 @@ const getMyPosts = async (userId, { page = 1, pageSize = 20, status } = {}) => {
   ]);
 
   // 批量查询每个帖子的未读提交数
-  // 未读 = status in (submitted, selected) 且 createdAt > lastViewedSubmissionsAt
+  // 只统计已经提交的订单，接单但尚未提交不产生发帖角标
   const postIds = list.map(p => p.id);
   let unreadMap = {};
   if (postIds.length > 0) {
-    // 查询所有帖子的 lastViewedSubmissionsAt
     const postViewTimes = await prisma.post.findMany({
       where: { id: { in: postIds } },
       select: { id: true, lastViewedSubmissionsAt: true },
@@ -405,46 +404,19 @@ const getMyPosts = async (userId, { page = 1, pageSize = 20, status } = {}) => {
       viewTimeMap[pv.id] = pv.lastViewedSubmissionsAt;
     }
 
-    // 查询所有接单/提交/选中的订单数量
-    const submittedCounts = await prisma.order.groupBy({
-      by: ['postId'],
-      where: {
-        postId: { in: postIds },
-        status: { in: ['accepted', 'submitted', 'selected'] },
-      },
-      _count: true,
-    });
-
-    const countMap = {};
-    for (const sc of submittedCounts) {
-      countMap[sc.postId] = sc._count;
-    }
-
-    // 查询每个帖子的未读数（accepted用createdAt，submitted/selected用submittedAt）
     for (const p of list) {
-      const viewTime = viewTimeMap[p.id];
-      if (!viewTime) {
-        // 从未查看过，所有接单和提交都是未读
-        unreadMap[p.id] = countMap[p.id] || 0;
-      } else {
-        // 统计查看时间之后新接单的（accepted，用createdAt）
-        const newAccepted = await prisma.order.count({
-          where: {
-            postId: p.id,
-            status: 'accepted',
-            createdAt: { gt: viewTime },
-          },
-        });
-        // 统计查看时间之后新提交/选中的（submitted/selected，用submittedAt）
-        const newSubmitted = await prisma.order.count({
-          where: {
-            postId: p.id,
-            status: { in: ['submitted', 'selected'] },
-            submittedAt: { gt: viewTime },
-          },
-        });
-        unreadMap[p.id] = newAccepted + newSubmitted;
+      if (!['active', 'completed'].includes(p.status)) {
+        unreadMap[p.id] = 0;
+        continue;
       }
+      const viewTime = viewTimeMap[p.id];
+      unreadMap[p.id] = await prisma.order.count({
+        where: {
+          postId: p.id,
+          status: { in: ['submitted', 'selected', 'rejected'] },
+          submittedAt: viewTime ? { gt: viewTime } : { not: null },
+        },
+      });
     }
   }
 
@@ -523,42 +495,23 @@ function formatPostListItem(post) {
  * 获取帖子未读提交 badge 数
  */
 const getPostBadges = async (userId) => {
-  // 查找用户所有 active 状态的帖子
+  // 发帖角标只在接单人实际提交后产生；只接单未提交不算
   const myPosts = await prisma.post.findMany({
-    where: { userId, status: 'active' },
+    where: { userId, status: { in: ['active', 'completed'] } },
     select: { id: true, lastViewedSubmissionsAt: true },
   });
 
   let totalUnread = 0;
   for (const post of myPosts) {
-    if (post.lastViewedSubmissionsAt) {
-      // 查看时间之后新接单的（accepted 状态用 createdAt）
-      const newAccepted = await prisma.order.count({
-        where: {
-          postId: post.id,
-          status: 'accepted',
-          createdAt: { gt: post.lastViewedSubmissionsAt },
-        },
-      });
-      // 查看时间之后新提交/选中的（submitted/selected 状态用 submittedAt）
-      const newSubmitted = await prisma.order.count({
-        where: {
-          postId: post.id,
-          status: { in: ['submitted', 'selected'] },
-          submittedAt: { gt: post.lastViewedSubmissionsAt },
-        },
-      });
-      totalUnread += newAccepted + newSubmitted;
-    } else {
-      // 从未查看过，所有接单（accepted）和提交（submitted/selected）都算未读
-      const count = await prisma.order.count({
-        where: {
-          postId: post.id,
-          status: { in: ['accepted', 'submitted', 'selected'] },
-        },
-      });
-      totalUnread += count;
-    }
+    totalUnread += await prisma.order.count({
+      where: {
+        postId: post.id,
+        status: { in: ['submitted', 'selected', 'rejected'] },
+        submittedAt: post.lastViewedSubmissionsAt
+          ? { gt: post.lastViewedSubmissionsAt }
+          : { not: null },
+      },
+    });
   }
 
   return { unreadSubmissions: totalUnread };
