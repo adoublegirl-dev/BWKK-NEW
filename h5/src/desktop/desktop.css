@@ -22,6 +22,7 @@
   .pc-rail nav a,.pc-rail .pc-guide { margin-top:4px; min-height:44px; gap:13px; padding:0 15px; font-size:15px; font-weight:500; color:#405650; border-radius:12px }
   .pc-rail nav a:hover,.pc-rail .pc-guide:hover { background:#f4f7f5; color:var(--pine) }
   .pc-rail nav a.current { font-weight:700; color:var(--pine); background:#e3f2eb }
+  .pc-rail .pc-badge { margin-left:auto; min-width:20px; padding:0 6px; border-radius:12px; background:#e05a38; color:white; font-size:12px; line-height:20px; font-style:normal; font-weight:600; text-align:center; box-sizing:border-box }
   .pc-rail .pc-guide { flex:none; color:var(--dim); font-size:14px }
   .pc-top { height:var(--pc-top); justify-content:space-between; z-index:19; position:sticky; top:0; background:rgba(245,247,245,.96); backdrop-filter:blur(14px); margin:0 calc(-1 * var(--pc-gap)); padding:0 var(--pc-gap) }
   .pc-caption h1 { font-size:23px; font-weight:740; letter-spacing:-.035em }

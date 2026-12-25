@@ -6,7 +6,7 @@
       <section v-for="group in groups" :key="group.title">
         <h2>{{ group.title }}</h2>
         <router-link v-for="[url,icon,name] of group.items" :key="url" :to="url" :class="{current: active === url}">
-          <MarkIcon :name="icon" :size="20"/>{{ name }}
+          <MarkIcon :name="icon" :size="20"/>{{ name }}<em v-if="navBadge(url) > 0" class="pc-badge">{{ navBadge(url) > 99 ? '99+' : navBadge(url) }}</em>
         </router-link>
       </section>
     </nav>
@@ -37,7 +37,12 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import MarkIcon from '@/components/MarkIcon.vue'
 import HowItWorks from '@/components/HowItWorks.vue'
-defineProps({ hasNews:Boolean })
+const props = defineProps({ hasNews:Boolean, orderBadge:{type:Number,default:0}, postBadge:{type:Number,default:0} })
+function navBadge(url) {
+  if (url === '/my/orders') return props.orderBadge
+  if (url === '/my/posts') return props.postBadge
+  return 0
+}
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()

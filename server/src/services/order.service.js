@@ -466,7 +466,7 @@ const getOrderBadges = async (userId) => {
 
   const hasRedDot = (activeCount + newSelectedCount) > 0;
 
-  return { hasRedDot };
+  return { hasRedDot, activeCount, newSelectedCount };
 };
 
 /**
@@ -478,7 +478,7 @@ const getSubmissions = async (posterId, postId) => {
   if (post.userId !== posterId) throw new ApiError(403, '只有发单人可以查看提交');
 
   const orders = await prisma.order.findMany({
-    where: { postId, status: { in: ['submitted', 'selected'] } },
+    where: { postId, status: { in: ['submitted', 'selected', 'rejected'] } },
     include: {
       user: {
         select: { id: true, nickname: true, avatarUrl: true, doerCredit: true },

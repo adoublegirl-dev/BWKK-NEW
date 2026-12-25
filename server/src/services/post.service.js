@@ -142,20 +142,17 @@ const getPostDetail = async (postId, currentUserId = null) => {
     orderCount: post.orders.length,
   };
 
-  // 发单人才能看到提交的内容（内容隔离）
-  if (currentUserId && currentUserId === post.userId) {
-    result.orders = post.orders.map(order => ({
+  // 发单人可查看所有提交；接单人可查看自己的提交内容，仍不能查看其他人的内容。
+  const isPoster = !!currentUserId && currentUserId === post.userId;
+  result.orders = post.orders.map(order => {
+    const isOwnOrder = !!currentUserId && order.userId === currentUserId;
+    const visible = isPoster || isOwnOrder;
+    return {
       ...order,
-      description: order.description,
-      images: order.images,
-    }));
-  } else {
-    result.orders = post.orders.map(order => ({
-      ...order,
-      description: null,
-      images: null,
-    }));
-  }
+      description: visible ? order.description : null,
+      images: visible ? order.images : null,
+    };
+  });
 
   return result;
 };

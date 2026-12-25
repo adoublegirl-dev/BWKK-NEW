@@ -63,7 +63,7 @@
         </div>
       </div>
 
-      <!-- 接单列表（非发单人视角，只显示接单人头像和昵称，隐藏提交内容） -->
+      <!-- 接单进展：其他人的提交内容仍仅发帖人可见，自己可以查看自己的回复。 -->
       <div v-if="!isMyPost && orders.length > 0" class="orders-section">
         <h3>{{ desktop ? '接单进展' : '接单列表' }}</h3>
         <p v-if="desktop" class="pc-privacy">其他人的现场照片与说明仅发帖人可见。</p>
@@ -88,6 +88,28 @@
               <van-tag v-else-if="order.status==='rejected'" type="default">未选中</van-tag>
               <van-tag v-else type="default">已接单</van-tag>
             </div>
+          </div>
+        </div>
+        <div v-if="myOrder && (myOrder.description || parseImages(myOrder.images).length)" class="order-item my-reply">
+          <div class="submission-header">
+            <div class="submission-user">
+              <span class="submission-nickname">我的现场回复</span>
+              <van-tag v-if="myOrder.status === 'selected'" type="success" size="medium">已选中</van-tag>
+              <van-tag v-else-if="myOrder.status === 'rejected'" type="default" size="medium">未选中</van-tag>
+              <van-tag v-else type="primary" size="medium">已提交</van-tag>
+            </div>
+          </div>
+          <div v-if="myOrder.description" class="submission-desc">{{ myOrder.description }}</div>
+          <div v-if="parseImages(myOrder.images).length" class="submission-images">
+            <van-image
+              v-for="(img, idx) in parseImages(myOrder.images)"
+              :key="idx"
+              width="80"
+              height="80"
+              :src="img"
+              fit="cover"
+              @click="previewImage(img, parseImages(myOrder.images))"
+            />
           </div>
         </div>
       </div>
@@ -124,9 +146,11 @@
                   信用 {{ item.user.doerCredit }}
                 </van-tag>
                 <van-tag v-if="item.status === 'selected'" type="success" size="medium">已选中</van-tag>
+                <van-tag v-else-if="item.status === 'rejected'" type="default" size="medium">未选中</van-tag>
+                <van-tag v-else type="primary" size="medium">待确认</van-tag>
               </div>
               <van-button
-                v-if="item.status !== 'selected'"
+                v-if="item.status === 'submitted' && !submissions.some(sub => sub.status === 'selected')"
                 size="small"
                 type="primary"
                 @click="confirmSelect(item.id)"
@@ -135,7 +159,7 @@
                 确认选中
               </van-button>
               <van-button
-                v-else
+                v-else-if="item.status === 'selected'"
                 size="small"
                 type="success"
                 disabled

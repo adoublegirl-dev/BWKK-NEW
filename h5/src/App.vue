@@ -1,12 +1,12 @@
 <template>
   <div class="shell" :class="{ 'has-dock': showDock && !desktop, 'at-home': route.name === 'Home', 'pc': desktop, 'pc-login': desktop && route.name === 'Login' }">
-    <DesktopNav v-if="desktop && route.name !== 'Login'" :has-news="hasNews" />
+    <DesktopNav v-if="desktop && route.name !== 'Login'" :has-news="hasNews" :order-badge="orderBadge" :post-badge="postBadge" />
     <router-view v-slot="{ Component }">
       <keep-alive include="Home">
         <component :is="Component" />
       </keep-alive>
     </router-view>
-    <TabBar v-if="showDock && !desktop" :order-red-dot="hasNews" :section="dockSection" />
+    <TabBar v-if="showDock && !desktop" :order-badge="orderBadge" :profile-badge="postBadge" :section="dockSection" />
   </div>
 </template>
 <script setup>
@@ -44,15 +44,20 @@ const dockSections = {
 }
 const dockSection = computed(() => dockSections[route.name] || '')
 const showDock = computed(() => !!dockSection.value)
-const hasNews = ref(false)
+const postBadge = ref(0)
+const orderBadge = ref(0)
+const hasNews = computed(() => postBadge.value > 0 || orderBadge.value > 0)
 let stamp = 0
-watch([() => route.path, () => auth.isLoggedIn], async () => {
+watch([() => route.fullPath, () => route.name, () => auth.isLoggedIn], async () => {
   const batch = ++stamp
-  if (!auth.isLoggedIn) { hasNews.value = false; return }
+  if (!auth.isLoggedIn) { postBadge.value = 0; orderBadge.value = 0; return }
   if (!showDock.value) return
   try {
     const [posts, orders] = await Promise.all([getPostBadges(), getOrderBadges()])
-    if (batch === stamp) hasNews.value = !!(posts?.unreadSubmissions || orders?.hasRedDot)
+    if (batch !== stamp) return
+    postBadge.value = Number(posts?.unreadSubmissions) || 0
+    const orderTotal = (Number(orders?.activeCount) || 0) + (Number(orders?.newSelectedCount) || 0)
+    orderBadge.value = orderTotal || (orders?.hasRedDot ? 1 : 0)
   } catch { /* 状态提示不阻塞浏览 */ }
 }, { immediate: true })
 onMounted(() => auth.init())
